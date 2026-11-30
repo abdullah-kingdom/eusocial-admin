@@ -132,7 +132,7 @@ jobs:
                 --name "$CONTAINER" \
                 --restart unless-stopped \
                 --network eusocial \
-                -p 8080:80 \
+                -p 127.0.0.1:8080:80 \
                 "$IMAGE_LATEST"
 
               echo "Waiting for rollback..."
@@ -168,7 +168,7 @@ jobs:
               --name "$CONTAINER" \
               --restart unless-stopped \
               --network eusocial \
-              -p 8080:80 \
+              -p 127.0.0.1:8080:80 \
               "$IMAGE_LATEST"
 
             echo "Waiting for frontend startup..."
