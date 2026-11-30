@@ -155,7 +155,7 @@
               Add a field
             </h3>
             <span class="shrink-0 text-sm font-normal text-[#9CA3AF]">
-              Input Fields
+              {{ showModuleFieldPalette ? moduleFieldsLeftLabel : 'Input Fields' }}
             </span>
           </div>
         }
@@ -182,12 +182,60 @@
           !(setupChrome && activeTab === 'settings' && !selectedFieldId)
         "
       >
-        <app-builder
-          [dropListId]="paletteListId"
-          [connectedDropLists]="resolvedPaletteConnectedDropLists"
-          [disabled]="interactionLocked"
-          [setupPalette]="setupChrome"
-        ></app-builder>
+        @if (hasModuleFieldTabs) {
+          <div
+            class="mb-3 flex border-b border-[#E5E7EB]"
+            role="tablist"
+            aria-label="Field library"
+          >
+            <button
+              type="button"
+              role="tab"
+              class="flex-1 border-b-2 px-2 pb-2 pt-1 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35"
+              [class.border-[#FF9015]]="fieldLibraryTab === 'custom'"
+              [class.text-[#FF9015]]="fieldLibraryTab === 'custom'"
+              [class.border-transparent]="fieldLibraryTab !== 'custom'"
+              [class.text-[#6B7280]]="fieldLibraryTab !== 'custom'"
+              [class.hover:text-[#161616]]="fieldLibraryTab !== 'custom'"
+              [attr.aria-selected]="fieldLibraryTab === 'custom'"
+              (click)="setFieldLibraryTab('custom')"
+            >
+              Custom Fields
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="flex-1 border-b-2 px-2 pb-2 pt-1 text-[13px] font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35"
+              [class.border-[#FF9015]]="fieldLibraryTab === 'module'"
+              [class.text-[#FF9015]]="fieldLibraryTab === 'module'"
+              [class.border-transparent]="fieldLibraryTab !== 'module'"
+              [class.text-[#6B7280]]="fieldLibraryTab !== 'module'"
+              [class.hover:text-[#161616]]="fieldLibraryTab !== 'module'"
+              [attr.aria-selected]="fieldLibraryTab === 'module'"
+              (click)="setFieldLibraryTab('module')"
+            >
+              Module Fields
+            </button>
+          </div>
+        }
+
+        @if (showModuleFieldPalette) {
+          <!-- Same drop-list id as the Custom palette: drops use the normal palette path. -->
+          <app-setup-module-field-palette
+            [groups]="moduleFieldGroups"
+            [schema]="schema"
+            [dropListId]="paletteListId"
+            [connectedDropLists]="resolvedPaletteConnectedDropLists"
+            [disabled]="interactionLocked"
+          ></app-setup-module-field-palette>
+        } @else {
+          <app-builder
+            [dropListId]="paletteListId"
+            [connectedDropLists]="resolvedPaletteConnectedDropLists"
+            [disabled]="interactionLocked"
+            [setupPalette]="setupChrome"
+          ></app-builder>
+        }
       </div>
 
       @if (activeTab === 'versions' && !interactionLocked) {

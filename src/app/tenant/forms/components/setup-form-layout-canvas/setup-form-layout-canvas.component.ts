@@ -41,6 +41,7 @@ import {
   normalizeBuilderWidthUnits,
   rowRemainingGridUnits,
 } from '../../../pages/extra-management/forms/utils/field-builder-adapter.utils';
+import { isSetupModuleBlockDragData } from '../../../pages/setup/shared/module-fields/setup-module-fields.model';
 
 @Component({
   selector: 'app-setup-form-layout-canvas',
@@ -228,6 +229,10 @@ export class SetupFormLayoutCanvasComponent {
     rowId: string,
     event: CdkDragDrop<FormField[]>,
   ): void {
+    if (this.insertModuleBlockIfDropped(sectionId, rowId, event)) {
+      return;
+    }
+
     const sections = this.cloneSections();
     const target = this.findRow(sections, sectionId, rowId);
     if (!target) {
@@ -281,6 +286,9 @@ export class SetupFormLayoutCanvasComponent {
     if (event.previousContainer === event.container) {
       return;
     }
+    if (this.insertModuleBlockIfDropped(sectionId, rowId, event)) {
+      return;
+    }
 
     const sections = this.cloneSections();
     const target = this.findRow(sections, sectionId, rowId);
@@ -302,6 +310,9 @@ export class SetupFormLayoutCanvasComponent {
 
   onNewRowDrop(sectionId: string, event: CdkDragDrop<FormField[]>): void {
     if (event.previousContainer === event.container) {
+      return;
+    }
+    if (this.insertModuleBlockIfDropped(sectionId, null, event)) {
       return;
     }
     const sections = this.cloneSections();
@@ -360,14 +371,70 @@ export class SetupFormLayoutCanvasComponent {
       return { ...data };
     }
 
-    const field = createFieldFromTemplate(data as Partial<FormField>);
-    if (supportsPlaceholderAutoGeneration(field.type)) {
-      field.placeholder = buildPlaceholderFromLabel(field.label);
-    }
+    const field = this.createPaletteField(data as Partial<FormField>);
     // New palette fields default to 1/3. Existing canvas moves return above
     // and keep the width already stored on the field.
     field.width = defaultSetupNewFieldWidth();
     return field;
+  }
+
+  /** Palette template → new builder field (new id, auto placeholder). */
+  private createPaletteField(template: Partial<FormField>): FormField {
+    const field = createFieldFromTemplate(template);
+    if (supportsPlaceholderAutoGeneration(field.type)) {
+      field.placeholder = buildPlaceholderFromLabel(field.label);
+    }
+    return field;
+  }
+
+  /**
+   * Module Fields block (e.g. First name + Last name) dropped from the palette:
+   * each template goes through the normal palette creation path and the block
+   * is inserted as new row(s) of two half-width fields after the target row.
+   * Returns false for every other drag, which keeps the existing behaviour.
+   */
+  private insertModuleBlockIfDropped(
+    sectionId: string,
+    afterRowId: string | null,
+    event: CdkDragDrop<FormField[]>,
+  ): boolean {
+    const data = event.item.data;
+    if (
+      String(event.previousContainer.id) !== this.paletteListId ||
+      !isSetupModuleBlockDragData(data)
+    ) {
+      return false;
+    }
+
+    const sections = this.cloneSections();
+    const section = sections.find((item) => item.id === sectionId);
+    if (!section) {
+      return true;
+    }
+
+    const newRows: SetupFormRow[] = data.blockRows
+      .filter((templates) => templates.length > 0)
+      .map((templates) => ({
+        id: createSetupRowId(),
+        fields: templates.map((template) => ({
+          ...this.createPaletteField(template),
+          width: templates.length > 1 ? 6 : 12,
+        })),
+      }));
+    if (!newRows.length) {
+      return true;
+    }
+
+    const index = afterRowId
+      ? section.rows.findIndex((row) => row.id === afterRowId)
+      : -1;
+    const insertAt = index >= 0 ? index + 1 : section.rows.length;
+    section.rows.splice(insertAt, 0, ...newRows);
+    section.rows = section.rows.filter((row) => row.fields.length > 0);
+
+    this.emitSections(sections);
+    this.selectField.emit(newRows[0].fields[0]);
+    return true;
   }
 
   private insertFieldAsNewRow(

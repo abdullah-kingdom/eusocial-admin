@@ -10,8 +10,16 @@ import {
   findFormField,
   getHiddenFormFields,
 } from '../../../form-builder/utils/form-field-operations';
+import {
+  countSetupModuleEntries,
+  isSetupModuleEntryAdded,
+  SetupModuleFieldGroup,
+} from '../../../pages/setup/shared/module-fields/setup-module-fields.model';
 
 export type FormBuilderTab = 'fields' | 'settings' | 'versions' | 'logic';
+
+/** Setup field library tabs (only when `moduleFieldGroups` is provided). */
+export type FieldLibraryTab = 'custom' | 'module';
 
 @Component({
   selector: 'app-form-builder-workspace',
@@ -53,6 +61,15 @@ export class FormBuilderWorkspaceComponent {
     'full',
   ];
   @Input() rowWidthCapacityHint: string | null = null;
+  /**
+   * Setup-user / setup-item / setup-vendor only: predefined module fields.
+   * When non-empty, the field library shows Custom Fields | Module Fields tabs
+   * (Module Fields first). Leave empty for every other builder: unchanged UI.
+   */
+  @Input() moduleFieldGroups: SetupModuleFieldGroup[] = [];
+
+  /** Field library tab; this component is recreated each time the builder opens. */
+  fieldLibraryTab: FieldLibraryTab = 'module';
 
   @Output() selectField = new EventEmitter<FormField>();
   @Output() duplicateField = new EventEmitter<FormField>();
@@ -82,6 +99,27 @@ export class FormBuilderWorkspaceComponent {
   fieldTypeEyebrow(field: FormField): string {
     const raw = (field.fieldTypeName || field.type || 'field').toString();
     return raw.replace(/[-_]/g, ' ').trim().toUpperCase();
+  }
+
+  get hasModuleFieldTabs(): boolean {
+    return this.moduleFieldGroups.length > 0;
+  }
+
+  get showModuleFieldPalette(): boolean {
+    return this.hasModuleFieldTabs && this.fieldLibraryTab === 'module';
+  }
+
+  /** "N of M left" for the Module Fields tab header. */
+  get moduleFieldsLeftLabel(): string {
+    const total = countSetupModuleEntries(this.moduleFieldGroups);
+    const added = this.moduleFieldGroups
+      .flatMap((group) => group.entries)
+      .filter((entry) => isSetupModuleEntryAdded(entry, this.schema || [])).length;
+    return `${total - added} of ${total} left`;
+  }
+
+  setFieldLibraryTab(tab: FieldLibraryTab): void {
+    this.fieldLibraryTab = tab;
   }
 
   get resolvedPaletteConnectedDropLists(): string[] {
