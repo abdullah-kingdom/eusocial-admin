@@ -42,22 +42,27 @@
 ></app-form-preview-modal>
 
 <div class="tenant-user-page min-h-screen bg-[#F8F9FA] p-4 sm:p-6 font-ibm">
-  <app-setup-entity-header
-    parentLabel="Items"
-    [title]="pageTitle()"
-    [editMode]="isEditMode()"
-    [avatarInitials]="pageAvatarInitials()"
-    [subtitle]="pageSubtitle()"
-    [showActiveToggle]="!builderVisible()"
-    [active]="itemActive()"
-    [showBuilderAction]="!builderVisible()"
-    (parentClick)="goToItemListing()"
-    (activeChange)="onItemActiveChange($event)"
-    (builderClick)="onEditForm()"
-  ></app-setup-entity-header>
-
   @if (!builderVisible()) {
-    <div class="tenant-user-view mx-auto w-full max-w-5xl font-ibm">
+    <app-setup-entity-header
+      parentLabel="Items"
+      [title]="pageTitle()"
+      [editMode]="isEditMode()"
+      [avatarInitials]="pageAvatarInitials()"
+      [subtitle]="pageSubtitle()"
+      [showActiveToggle]="!builderVisible()"
+      [active]="itemActive()"
+      [showBuilderAction]="!builderVisible()"
+      (parentClick)="goToItemListing()"
+      (activeChange)="onItemActiveChange($event)"
+      (builderClick)="onEditForm()"
+    ></app-setup-entity-header>
+  }
+
+  <!-- Hidden (not destroyed) while the Form Builder is open so entered values survive Back. -->
+    <div
+      class="tenant-user-view mx-auto w-full max-w-5xl font-ibm"
+      [style.display]="builderVisible() ? 'none' : null"
+    >
       @if (showEmptyState()) {
         <p class="text-[13px] text-[#A8A8A8] font-ibm">
           No form fields configured for items. Please set up the form in the Forms Editor.
@@ -121,86 +126,28 @@
         </div>
       }
     </div>
-  } @else {
+  @if (builderVisible()) {
     <div class="tenant-user-builder">
-      <div
-        class="mb-4 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]"
-      >
+      @if (!bulkDeleteMode()) {
+        <app-setup-form-builder-header
+          [title]="builderHeaderTitle()"
+          parentLabel="Items"
+          [backLabel]="pageTitle()"
+          [hasUnsavedChanges]="builderHasUnsavedChanges()"
+          [versionsActive]="activeTab() === 'versions'"
+          (back)="onCloseBuilder()"
+          (bulkDelete)="enterBulkDeleteMode()"
+          (versions)="onActiveTabChange('versions')"
+          (preview)="openPreviewModal()"
+          (save)="saveBuilderForm()"
+        ></app-setup-form-builder-header>
+      } @else {
         <div
-          class="flex flex-col gap-3 border-l-[3px] bg-gradient-to-r via-white to-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5"
-          [class.border-l-[#FF9015]]="!bulkDeleteMode()"
-          [class.from-[#FFF8F1]]="!bulkDeleteMode()"
-          [class.border-l-[#DC2626]]="bulkDeleteMode()"
-          [class.from-[#FEF2F2]]="bulkDeleteMode()"
+          class="mb-4 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_4px_12px_rgba(16,24,40,0.04)]"
         >
-          @if (!bulkDeleteMode()) {
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span
-                  class="inline-flex items-center rounded-md bg-[#FF9015]/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#C56A00] font-ibm"
-                >
-                  Form Builder
-                </span>
-                <p class="m-0 text-[15px] font-semibold leading-tight text-[#161616] font-ibm">
-                  Editing form configuration
-                </p>
-              </div>
-              <p class="m-0 mt-1.5 max-w-xl text-xs leading-relaxed text-[#6B7280] font-ibm">
-                Drag fields onto the canvas, then click a field to customize it.
-              </p>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 sm:justify-end">
-              <div
-                class="flex flex-wrap items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white/90 p-1 shadow-sm"
-              >
-                <button
-                  type="button"
-                  class="inline-flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-[#374151] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
-                  (click)="enterBulkDeleteMode()"
-                >
-                  Bulk Delete
-                </button>
-                <button
-                  type="button"
-                  class="inline-flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-[#374151] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
-                  (click)="onCloseBuilder()"
-                >
-                  Close
-                </button>
-                <span class="mx-0.5 hidden h-4 w-px bg-[#E5E7EB] sm:block" aria-hidden="true"></span>
-                <button
-                  type="button"
-                  class="inline-flex h-8 items-center rounded-md px-2.5 text-xs font-medium text-[#374151] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
-                  (click)="openPreviewModal()"
-                >
-                  Preview Form
-                </button>
-                <button
-                  type="button"
-                  class="inline-flex h-8 items-center rounded-md px-2.5 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
-                  [class.bg-[#FF9015]/15]="activeTab() === 'versions'"
-                  [class.text-[#C56A00]]="activeTab() === 'versions'"
-                  [class.ring-1]="activeTab() === 'versions'"
-                  [class.ring-inset]="activeTab() === 'versions'"
-                  [class.ring-[#FF9015]/30]="activeTab() === 'versions'"
-                  [class.text-[#374151]]="activeTab() !== 'versions'"
-                  [class.hover:bg-[#F3F4F6]]="activeTab() !== 'versions'"
-                  [class.hover:text-[#111827]]="activeTab() !== 'versions'"
-                  [attr.aria-pressed]="activeTab() === 'versions'"
-                  (click)="onActiveTabChange('versions')"
-                >
-                  Versions
-                </button>
-              </div>
-              <button
-                type="button"
-                class="inline-flex h-9 items-center rounded-lg bg-[#8BC34A] px-3.5 text-sm font-semibold text-[#1A2E05] shadow-sm transition hover:bg-[#7CB342] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8BC34A]/50 font-ibm"
-                (click)="saveBuilderForm()"
-              >
-                Save Form
-              </button>
-            </div>
-          } @else {
+          <div
+            class="flex flex-col gap-3 border-l-[3px] border-l-[#DC2626] bg-gradient-to-r from-[#FEF2F2] via-white to-white px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5"
+          >
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <span
@@ -234,9 +181,9 @@
                 Delete Selected
               </button>
             </div>
-          }
+          </div>
         </div>
-      </div>
+      }
 
       <app-form-builder-workspace
         moduleName="items"
