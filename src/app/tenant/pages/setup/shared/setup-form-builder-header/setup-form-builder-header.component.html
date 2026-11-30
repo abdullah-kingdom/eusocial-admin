@@ -1,0 +1,75 @@
+<div
+  class="mb-4 flex flex-col gap-3 rounded-xl border border-[#E5E7EB] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(16,24,40,0.04)] sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-5 font-ibm"
+>
+  <div class="flex min-w-0 items-center gap-3">
+    <button
+      type="button"
+      class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#D1D5DB] bg-white text-[#161616] transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35"
+      [attr.aria-label]="backLabel ? 'Back to ' + backLabel : 'Back'"
+      [attr.title]="backLabel ? 'Back to ' + backLabel : 'Back'"
+      (click)="back.emit()"
+    >
+      <svg
+        class="h-4 w-4"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m0 0 6 6m-6-6 6-6" />
+      </svg>
+    </button>
+
+    <div class="min-w-0">
+      <h2 class="m-0 truncate text-[15px] font-semibold leading-tight text-[#161616] font-ibm">
+        {{ title }}
+      </h2>
+      <p class="m-0 mt-0.5 truncate text-xs leading-snug text-[#6B7280] font-ibm">
+        Settings <span aria-hidden="true">›</span> {{ parentLabel }}
+        <span aria-hidden="true">·</span>
+        {{ hasUnsavedChanges ? 'Unsaved changes' : 'All changes saved' }}
+      </p>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 sm:justify-end">
+    <button
+      type="button"
+      class="inline-flex h-9 items-center rounded-lg px-3 text-xs font-medium text-[#374151] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
+      (click)="bulkDelete.emit()"
+    >
+      Bulk Delete
+    </button>
+    <button
+      type="button"
+      class="inline-flex h-9 items-center rounded-lg px-3 text-xs font-medium transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
+      [class.bg-[#FF9015]/15]="versionsActive"
+      [class.text-[#C56A00]]="versionsActive"
+      [class.ring-1]="versionsActive"
+      [class.ring-inset]="versionsActive"
+      [class.ring-[#FF9015]/30]="versionsActive"
+      [class.text-[#374151]]="!versionsActive"
+      [class.hover:bg-[#F3F4F6]]="!versionsActive"
+      [class.hover:text-[#111827]]="!versionsActive"
+      [attr.aria-pressed]="versionsActive"
+      (click)="versions.emit()"
+    >
+      Versions
+    </button>
+    <button
+      type="button"
+      class="inline-flex h-9 items-center rounded-lg border border-[#D1D5DB] bg-white px-4 text-sm font-medium text-[#161616] transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
+      (click)="preview.emit()"
+    >
+      Preview
+    </button>
+    <button
+      type="button"
+      class="inline-flex h-9 items-center rounded-lg bg-[#FF9015] px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-[#F08300] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/50 font-ibm"
+      (click)="save.emit()"
+    >
+      Save form
+    </button>
+  </div>
+</div>

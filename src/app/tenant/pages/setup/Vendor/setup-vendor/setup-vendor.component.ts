@@ -9,10 +9,11 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Location } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ToastrService } from 'ngx-toastr';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize, map, of, switchMap } from 'rxjs';
+import { finalize, map, of, skip, switchMap } from 'rxjs';
 import { loadDynamicDropdownOptions } from '../../../../../shared/dynamic-listing/dynamic-field-options.loader';
 import { TenantVendorService } from '../../../../../services/tenant-vendor.service';
 import { FormStorageService } from '../../../../forms/services/form-storage.service';
@@ -47,6 +48,9 @@ import {
 } from '../../../../forms/utils/setup-form-layout.utils';
 import { buildSetupEntityHeaderIdentity } from '../../shared/setup-entity-header/setup-entity-header.utils';
 
+/** Query param marking the browser-history entry of the open Form Builder. */
+const FORM_BUILDER_QUERY_PARAM = 'formBuilder';
+
 @Component({
   selector: 'app-setup-vendor',
   standalone: false,
@@ -62,6 +66,7 @@ export class SetupVendorComponent {
   private readonly vendorService = inject(TenantVendorService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly layoutChrome = inject(TenantLayoutChromeService);
+  private readonly location = inject(Location);
 
   private readonly dynamicForm = viewChild(DynamicFormComponent);
 
@@ -104,6 +109,8 @@ export class SetupVendorComponent {
   private formId: string | number | null = null;
   private savedSnapshot = '';
   private schemaReady = false;
+  /** Exit confirm was raised by browser Back (URL already left the builder entry). */
+  private builderExitFromHistory = false;
 
   readonly formLayoutSections = computed(() =>
     buildDynamicLayoutSections(this.formFields(), this.fillLayoutStored()),
@@ -151,6 +158,9 @@ export class SetupVendorComponent {
 
   readonly hasFormFields = computed(() => this.formFields().length > 0);
   readonly isEditMode = computed(() => !!this.vendorId());
+  readonly builderHeaderTitle = computed(() =>
+    this.isEditMode() ? 'Vendor form' : 'New vendor form',
+  );
   readonly entityHeaderIdentity = computed(() => {
     const id = this.vendorId();
     if (!id) {
@@ -198,6 +208,7 @@ export class SetupVendorComponent {
   ngOnInit(): void {
     this.vendorId.set(this.route.snapshot.paramMap.get('id') || '');
     this.loadFormFields();
+    this.syncBuilderWithBrowserHistory();
   }
 
   @HostListener('window:beforeunload', ['$event'])
@@ -288,6 +299,9 @@ export class SetupVendorComponent {
           this.schemaReady = true;
           this.updateBuilderSnapshot();
           this.builderVisible.set(true);
+          if (!this.route.snapshot.queryParamMap.has(FORM_BUILDER_QUERY_PARAM)) {
+            this.setBuilderQueryParam(true);
+          }
         },
         error: () => {
           this.toastr.error('Failed to load form configuration');
@@ -314,6 +328,11 @@ export class SetupVendorComponent {
 
   onCancelBuilderExit(): void {
     this.showBuilderExitConfirm.set(false);
+    if (this.builderExitFromHistory) {
+      // Browser Back was cancelled: restore the builder history entry.
+      this.builderExitFromHistory = false;
+      this.setBuilderQueryParam(true);
+    }
   }
 
   onBuilderSectionsChange(sections: SetupFormSection[]): void {
@@ -565,7 +584,7 @@ export class SetupVendorComponent {
           this.updateBuilderSnapshot();
           this.toastr.success('Form saved successfully');
           this.closeBuilder();
-          this.loadFormFields();
+          this.loadFormFields(true);
         },
         error: (error) => {
           this.toastr.error(error.error?.message || 'Failed to save form configuration');
@@ -584,6 +603,49 @@ export class SetupVendorComponent {
   private closeBuilder(): void {
     this.builderVisible.set(false);
     this.resetBuilderState();
+    this.builderExitFromHistory = false;
+    // Leave the builder history entry so browser Back/Forward stay in sync.
+    if (this.route.snapshot.queryParamMap.has(FORM_BUILDER_QUERY_PARAM)) {
+      this.location.back();
+    }
+  }
+
+  /**
+   * Browser Back/Forward for the inline Form Builder. Opening it adds a
+   * `?formBuilder=1` entry on the same route (this component and the hidden
+   * Create/Edit form stay alive); leaving that entry closes the builder.
+   */
+  private syncBuilderWithBrowserHistory(): void {
+    if (this.route.snapshot.queryParamMap.has(FORM_BUILDER_QUERY_PARAM)) {
+      // Reload / deep link with the flag: open the page normally and drop it.
+      this.setBuilderQueryParam(false);
+    }
+
+    this.route.queryParamMap
+      .pipe(skip(1), takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const builderInUrl = params.has(FORM_BUILDER_QUERY_PARAM);
+        if (!builderInUrl && this.builderVisible()) {
+          if (this.hasBuilderUnsavedChanges()) {
+            this.builderExitFromHistory = true;
+            this.showBuilderExitConfirm.set(true);
+          } else {
+            this.closeBuilder();
+          }
+        } else if (builderInUrl && !this.builderVisible() && !this.builderLoading()) {
+          // Browser Forward back onto the builder entry.
+          this.onEditForm();
+        }
+      });
+  }
+
+  private setBuilderQueryParam(open: boolean): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { [FORM_BUILDER_QUERY_PARAM]: open ? '1' : null },
+      queryParamsHandling: 'merge',
+      replaceUrl: !open,
+    });
   }
 
   private resetBuilderState(): void {
@@ -602,6 +664,11 @@ export class SetupVendorComponent {
       sections.length > 0 ? sections : buildDefaultSetupSections([]);
     this.builderSections.set(next);
     this.builderSchema.set(flattenSetupSections(next));
+  }
+
+  /** Drives the builder header's saved / unsaved status text. */
+  builderHasUnsavedChanges(): boolean {
+    return this.hasBuilderUnsavedChanges();
   }
 
   private hasBuilderUnsavedChanges(): boolean {
@@ -623,7 +690,11 @@ export class SetupVendorComponent {
     });
   }
 
-  private loadFormFields(): void {
+  /**
+   * @param afterBuilderSave Reload after a Form Builder save: keep the values
+   *   already entered on this page instead of re-reading the saved record.
+   */
+  private loadFormFields(afterBuilderSave = false): void {
     this.loading.set(true);
 
     this.formStorageService
@@ -662,7 +733,11 @@ export class SetupVendorComponent {
           }
 
           if (this.vendorId()) {
-            this.loadVendor();
+            this.loadVendor(
+              afterBuilderSave && this.loadedRecord()
+                ? new Set(previousFields.map((field) => field.id))
+                : undefined,
+            );
           }
         },
         error: () => {
@@ -672,7 +747,11 @@ export class SetupVendorComponent {
       });
   }
 
-  private loadVendor(): void {
+  /**
+   * @param keepValuesForFieldIds Fields whose on-page values must be kept
+   *   (only fields added in the Form Builder are filled from the record).
+   */
+  private loadVendor(keepValuesForFieldIds?: Set<string>): void {
     this.vendorService
       .getVendorById(Number(this.vendorId()))
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -681,6 +760,23 @@ export class SetupVendorComponent {
           const vendor = { ...res.data };
           this.loadedRecord.set(vendor);
           const patchData = this.buildVendorPatchData(vendor, this.formFields());
+
+          if (keepValuesForFieldIds) {
+            const addedFieldValues: DynamicFormValue = {};
+            for (const field of this.formFields()) {
+              if (
+                !keepValuesForFieldIds.has(field.id) &&
+                Object.prototype.hasOwnProperty.call(patchData, field.name)
+              ) {
+                addedFieldValues[field.name] = patchData[field.name];
+              }
+            }
+            if (Object.keys(addedFieldValues).length) {
+              setTimeout(() => this.dynamicForm()?.patchValue(addedFieldValues));
+            }
+            return;
+          }
+
           this.latestFormValue.set(patchData);
 
           setTimeout(() => {
