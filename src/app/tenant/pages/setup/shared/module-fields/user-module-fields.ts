@@ -16,8 +16,8 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         ],
       },
       { key: 'email', label: 'Email address', icon: 'mail', fields: [{ type: 'email', label: 'Email address' }] },
-      { key: 'phone_number', label: 'Phone number', icon: 'phone', fields: [{ type: 'text', label: 'Phone number' }] },
-      { key: 'address', label: 'Address', icon: 'pin', fields: [{ type: 'text', label: 'Address' }] },
+      { key: 'phone_number', label: 'Phone number', icon: 'phone', fields: [{ type: 'number', label: 'Phone number' }] },
+      { key: 'address', label: 'Address', icon: 'pin', fields: [{ type: 'textarea', label: 'Address' }] },
     ],
   },
   {
@@ -81,7 +81,7 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     id: 'integrations',
     heading: 'Integrations',
     entries: [
-      { key: 'calendar', label: 'Calendar', icon: 'calendar', fields: [{ type: 'text', label: 'Calendar' }] },
+      { key: 'calendar', label: 'Calendar', icon: 'calendar', fields: [{ type: 'date', label: 'Calendar' }] },
     ],
   },
 ];
