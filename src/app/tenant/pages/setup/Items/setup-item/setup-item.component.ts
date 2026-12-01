@@ -48,6 +48,7 @@ import {
   type SetupFormSection,
 } from '../../../../forms/utils/setup-form-layout.utils';
 import { buildSetupEntityHeaderIdentity } from '../../shared/setup-entity-header/setup-entity-header.utils';
+import { ITEM_MODULE_FIELD_GROUPS } from '../../shared/module-fields/item-module-fields';
 
 /** Query param marking the browser-history entry of the open Form Builder. */
 const FORM_BUILDER_QUERY_PARAM = 'formBuilder';
@@ -106,6 +107,8 @@ export class SetupItemComponent {
 
   readonly paletteListId = 'itemSetupPaletteList';
   readonly canvasListId = 'itemSetupCanvasList';
+  /** Module Fields tab of the builder's field library (items only). */
+  readonly moduleFieldGroups = ITEM_MODULE_FIELD_GROUPS;
 
   private formName = 'Items Dynamic Form';
   private formId: string | number | null = null;
