@@ -4736,6 +4736,11 @@ export class FieldSettingsComponent implements OnDestroy {
     if (preserveSelection) {
       const before = this._field.options ?? [];
       this.syncSelectedDynamicOptionsWithAvailable();
+      // Empty selection (e.g. Module Fields preset with Dynamic Options) defaults
+      // to all available options — same as choosing a module in Select Module.
+      if (!(this._field.options?.length) && this.availableDynamicOptions.length) {
+        this._field.options = [...this.availableDynamicOptions];
+      }
       const after = this._field.options ?? [];
       if (!this.selectOptionsSemanticallyEqual(before, after)) {
         this.skipFieldReinitialize = true;

@@ -49,7 +49,29 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         defaultAdded: true,
       },
       { key: 'department', label: 'Department / Team', icon: 'users', fields: [{ type: 'select', label: 'Department / Team' }] },
-      { key: 'manager', label: 'Manager / Report to', icon: 'user-check', fields: [{ type: 'select', label: 'Manager / Report to' }] },
+      {
+        key: 'manager',
+        label: 'Manager / Report to',
+        icon: 'user-check',
+        fields: [
+          {
+            type: 'select',
+            label: 'Manager / Report to',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'users',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+        ],
+      },
     ],
   },
   {

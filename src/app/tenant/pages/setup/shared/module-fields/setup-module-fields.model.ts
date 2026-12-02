@@ -132,13 +132,18 @@ export function buildSetupModuleFieldTemplate(
     template.type === 'radio' ||
     template.type === 'checkbox'
   ) {
-    // Fresh option ids per drop (labels from config, else the type default).
-    const labels = (template.options || []).map((option) =>
-      typeof option === 'object' ? option.label : String(option),
-    );
-    template.options = moduleChoiceOptions(
-      labels.length ? labels : ['Option 1', 'Option 2'],
-    );
+    if (template.optionSource?.type === 'dynamic') {
+      // Dynamic Options load from the selected module; do not seed static choices.
+      template.options = [];
+    } else {
+      // Fresh option ids per drop (labels from config, else the type default).
+      const labels = (template.options || []).map((option) =>
+        typeof option === 'object' ? option.label : String(option),
+      );
+      template.options = moduleChoiceOptions(
+        labels.length ? labels : ['Option 1', 'Option 2'],
+      );
+    }
   }
   return template;
 }
