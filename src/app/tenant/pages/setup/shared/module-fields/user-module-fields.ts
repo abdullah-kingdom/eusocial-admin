@@ -40,7 +40,14 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     id: 'job-skills',
     heading: 'Job & skills',
     entries: [
-      { key: 'position', label: 'Position', icon: 'briefcase', fields: [{ type: 'select', label: 'Position' }] },
+      {
+        key: 'position',
+        label: 'Position',
+        icon: 'briefcase',
+        fields: [{ type: 'select', label: 'Position' }],
+        // Position is already part of the default User form.
+        defaultAdded: true,
+      },
       { key: 'department', label: 'Department / Team', icon: 'users', fields: [{ type: 'select', label: 'Department / Team' }] },
       { key: 'manager', label: 'Manager / Report to', icon: 'user-check', fields: [{ type: 'select', label: 'Manager / Report to' }] },
     ],

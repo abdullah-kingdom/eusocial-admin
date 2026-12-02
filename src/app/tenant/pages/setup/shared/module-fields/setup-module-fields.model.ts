@@ -62,6 +62,11 @@ export interface SetupModuleFieldEntry {
   icon: SetupModuleFieldIcon;
   /** One field, or several that are dropped together as one block. */
   fields: SetupModuleFieldDef[];
+  /**
+   * Already part of the module's default form (e.g. User -> Position): always
+   * shown as Added and never draggable from the library. Opt-in per entry.
+   */
+  defaultAdded?: boolean;
 }
 
 export interface SetupModuleFieldGroup {
@@ -162,6 +167,9 @@ export function isSetupModuleEntryAdded(
   entry: SetupModuleFieldEntry,
   schema: Array<Pick<FormField, 'label'> & Partial<FormField>>,
 ): boolean {
+  if (entry.defaultAdded) {
+    return true;
+  }
   const names = new Set(entry.fields.map((field) => toFieldName(field.label)));
   return schema.some(
     (field) =>
