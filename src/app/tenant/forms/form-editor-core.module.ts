@@ -8,6 +8,7 @@ import { FormVersionsPanelComponent } from './form-versions-panel/form-versions-
 import { FormPreviewModalComponent } from './components/form-preview-modal/form-preview-modal.component';
 import { FormBuilderWorkspaceComponent } from './components/form-builder-workspace/form-builder-workspace.component';
 import { LogicRulesPanelComponent } from './logic-rules-panel/logic-rules-panel.component';
+import { SetupModuleFieldPaletteComponent } from '../pages/setup/shared/setup-module-field-palette/setup-module-field-palette.component';
 
 /**
  * Reusable Form Editor building blocks — import this module to embed
@@ -21,7 +22,14 @@ import { LogicRulesPanelComponent } from './logic-rules-panel/logic-rules-panel.
     FormBuilderWorkspaceComponent,
     LogicRulesPanelComponent,
   ],
-  imports: [CommonModule, FormsModule, FormBuilderModule, DragDropModule, SharedModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    FormBuilderModule,
+    DragDropModule,
+    SharedModule,
+    SetupModuleFieldPaletteComponent,
+  ],
   exports: [
     FormBuilderModule,
     FormVersionsPanelComponent,

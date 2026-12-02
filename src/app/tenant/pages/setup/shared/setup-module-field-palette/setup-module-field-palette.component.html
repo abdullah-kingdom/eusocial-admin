@@ -1,0 +1,73 @@
+<div class="font-ibm" [class.opacity-50]="disabled">
+  <p class="mb-2 text-[11px] leading-snug text-[#6B7280]">
+    @if (disabled) {
+      Finish or cancel Bulk Delete to add fields.
+    } @else {
+      Drag a field onto the canvas to add it.
+    }
+  </p>
+
+  <div
+    cdkDropList
+    [id]="dropListId"
+    [cdkDropListConnectedTo]="connectedDropLists"
+    [cdkDropListDisabled]="disabled"
+    cdkDropListSortingDisabled
+    class="flex flex-col gap-1.5"
+    [class.pointer-events-none]="disabled"
+  >
+    @for (group of groups; track group.id) {
+      <p
+        class="m-0 mt-2 px-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#6B7280] first:mt-0"
+      >
+        {{ group.heading }}
+      </p>
+
+      @for (entry of group.entries; track entry.key) {
+        @let added = isAdded(entry);
+        <div
+          cdkDrag
+          [cdkDragData]="entryDragData(entry)"
+          [cdkDragDisabled]="disabled || added"
+          (cdkDragEnded)="onDragEnded(entry)"
+          class="flex min-h-[2.5rem] items-center gap-2.5 rounded-lg border px-3 py-2 text-[13px] transition-colors"
+          [class.cursor-grab]="!added && !disabled"
+          [class.border-[#D1D5DB]]="!added"
+          [class.bg-white]="!added"
+          [class.font-medium]="!added"
+          [class.text-[#161616]]="!added"
+          [class.hover:border-[#FF9015]]="!added && !disabled"
+          [class.hover:bg-[#FFF5EB]]="!added && !disabled"
+          [class.cursor-default]="added"
+          [class.border-[#E5E7EB]]="added"
+          [class.bg-[#F4F4F4]]="added"
+          [class.text-[#6B7280]]="added"
+          [attr.aria-disabled]="added || disabled"
+          [attr.title]="added ? entry.label + ' is already in this form' : null"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path *ngFor="let d of iconPaths(entry.icon)" [attr.d]="d" />
+          </svg>
+          <span class="min-w-0 flex-1 truncate">{{ entry.label }}</span>
+          @if (added) {
+            <span class="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-[#6B7280]">
+              <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+              </svg>
+              Added
+            </span>
+          }
+        </div>
+      }
+    }
+  </div>
+</div>

@@ -47,6 +47,7 @@ import {
   type SetupFormSection,
 } from '../../../../forms/utils/setup-form-layout.utils';
 import { buildSetupEntityHeaderIdentity } from '../../shared/setup-entity-header/setup-entity-header.utils';
+import { VENDOR_MODULE_FIELD_GROUPS } from '../../shared/module-fields/vendor-module-fields';
 
 /** Query param marking the browser-history entry of the open Form Builder. */
 const FORM_BUILDER_QUERY_PARAM = 'formBuilder';
@@ -104,6 +105,8 @@ export class SetupVendorComponent {
 
   readonly paletteListId = 'vendorSetupPaletteList';
   readonly canvasListId = 'vendorSetupCanvasList';
+  /** Module Fields tab of the builder's field library (vendors only). */
+  readonly moduleFieldGroups = VENDOR_MODULE_FIELD_GROUPS;
 
   private formName = 'Vendors Dynamic Form';
   private formId: string | number | null = null;

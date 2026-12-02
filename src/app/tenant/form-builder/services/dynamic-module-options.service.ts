@@ -69,15 +69,15 @@ export class DynamicModuleOptionsService {
   ) {}
 
   getAvailableModules(activeModuleSlug: string): Observable<FormModuleListItem[]> {
-    const cacheKey = this.normalizeSlug(activeModuleSlug);
+    // Keep the active module in the list so self-referential Dynamic Options work
+    // (e.g. Users form → Manager / Report to → Users).
+    const cacheKey = this.normalizeSlug(activeModuleSlug) || 'all';
 
     if (!this.modulesCache.has(cacheKey)) {
       const request = this.formsService.getForms().pipe(
         map(response => {
           const modules = (response.data ?? []).filter(
-            form =>
-              form.module?.isActive !== false &&
-              !this.isSameModule(this.getModuleSlug(form), activeModuleSlug)
+            form => form.module?.isActive !== false,
           );
           this.rememberModuleTypes(modules);
           return modules;
@@ -777,21 +777,6 @@ export class DynamicModuleOptionsService {
 
   private isRecord(value: unknown): value is Record<string, unknown> {
     return !!value && typeof value === 'object' && !Array.isArray(value);
-  }
-
-  private isSameModule(moduleSlug: string, activeModuleSlug: string): boolean {
-    const left = this.normalizeSlug(moduleSlug);
-    const right = this.normalizeSlug(activeModuleSlug);
-
-    if (!left || !right) {
-      return false;
-    }
-
-    if (left === right) {
-      return true;
-    }
-
-    return left.replace(/-/g, '') === right.replace(/-/g, '');
   }
 
   private normalizeSlug(slug: string): string {
