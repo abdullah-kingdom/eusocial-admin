@@ -63,8 +63,8 @@ export class FormBuilderWorkspaceComponent {
   @Input() rowWidthCapacityHint: string | null = null;
   /**
    * Setup-user / setup-item / setup-vendor only: predefined module fields.
-   * When non-empty, the field library shows Custom Fields | Module Fields tabs
-   * (Module Fields first). Leave empty for every other builder: unchanged UI.
+   * When non-empty, the field library shows Module Fields | Custom Fields.
+   * Leave empty for every other builder: unchanged UI.
    */
   @Input() moduleFieldGroups: SetupModuleFieldGroup[] = [];
 
