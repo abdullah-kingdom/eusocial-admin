@@ -26,7 +26,31 @@ export const ITEM_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     id: 'pricing-vendors',
     heading: 'Pricing & vendors',
     entries: [
-      { key: 'vendor', label: 'Vendor', icon: 'truck', fields: [{ type: 'select', label: 'Vendor' }] },
+      {
+        key: 'vendor',
+        label: 'Vendor',
+        icon: 'truck',
+        fields: [
+          {
+            type: 'select',
+            label: 'Vendor',
+            // Same Dynamic Options path as other module selects (e.g. Manager).
+            // Empty options means every vendor record — All Vendors.
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'vendors',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+        ],
+      },
       { key: 'cost', label: 'Cost', icon: 'money', fields: [{ type: 'price', label: 'Cost' }] },
     ],
   },
