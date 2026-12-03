@@ -90,7 +90,30 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         icon: 'calendar',
         fields: [{ type: 'range', label: 'Time-off / blackout dates', config: { rangeType: 'date' } }],
       },
-      { key: 'time_zone', label: 'Time zone', icon: 'globe', fields: [{ type: 'select', label: 'Time zone' }] },
+      {
+        key: 'time_zone',
+        label: 'Time zone',
+        icon: 'globe',
+        fields: [
+          {
+            type: 'select',
+            label: 'Time zone',
+            config: {
+              // GET /api/timezones — same source as tenant/profile timezone pickers.
+              optionSource: {
+                type: 'api',
+                endpoint: 'timezones',
+                response: {
+                  labelKey: 'label',
+                  valueKey: 'name',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+        ],
+      },
     ],
   },
   {

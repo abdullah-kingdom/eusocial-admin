@@ -132,8 +132,11 @@ export function buildSetupModuleFieldTemplate(
     template.type === 'radio' ||
     template.type === 'checkbox'
   ) {
-    if (template.optionSource?.type === 'dynamic') {
-      // Dynamic Options load from the selected module; do not seed static choices.
+    if (
+      template.optionSource?.type === 'dynamic' ||
+      template.optionSource?.type === 'api'
+    ) {
+      // API / Dynamic Options load at runtime; do not seed static choices.
       template.options = [];
     } else {
       // Fresh option ids per drop (labels from config, else the type default).
