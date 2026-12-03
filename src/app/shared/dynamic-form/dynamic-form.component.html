@@ -510,6 +510,7 @@
               <div
                 class="range-field"
                 [class.range-field--date]="getRangeType(field) === 'date'"
+                [class.range-field--time]="getRangeType(field) === 'time'"
                 [class.range-field--invalid]="!!getErrorMessage(field)"
               >
                 <div class="range-field__side">
@@ -543,15 +544,14 @@
                       (fpChange)="onRangeDateChange($event, field, 'from')"
                     />
                   } @else {
-                    <input
-                      class="dynamic-control"
-                      type="time"
-                      [id]="field.id + '-from'"
-                      [placeholder]="getRangePlaceholderFrom(field)"
-                      [value]="getRangeSideValue(field, 'from')"
+                    <app-time-field-input
+                      [inputId]="field.id + '-from'"
+                      [value]="getRangeSideValue(field, 'from') || null"
+                      [timeFormat]="getRangeTimeFormat(field)"
                       [disabled]="isFieldDisabled(field)"
-                      (input)="onRangeSideInput($event, field, 'from')"
-                    />
+                      [showClear]="!!getRangeSideValue(field, 'from') && !isFieldRequired(field) && !isFieldDisabled(field)"
+                      (valueChange)="onRangeTimeSideChange($event, field, 'from')"
+                    ></app-time-field-input>
                   }
                 </div>
 
@@ -590,15 +590,14 @@
                       (fpChange)="onRangeDateChange($event, field, 'to')"
                     />
                   } @else {
-                    <input
-                      class="dynamic-control"
-                      type="time"
-                      [id]="field.id + '-to'"
-                      [placeholder]="getRangePlaceholderTo(field)"
-                      [value]="getRangeSideValue(field, 'to')"
+                    <app-time-field-input
+                      [inputId]="field.id + '-to'"
+                      [value]="getRangeSideValue(field, 'to') || null"
+                      [timeFormat]="getRangeTimeFormat(field)"
                       [disabled]="isFieldDisabled(field)"
-                      (input)="onRangeSideInput($event, field, 'to')"
-                    />
+                      [showClear]="!!getRangeSideValue(field, 'to') && !isFieldRequired(field) && !isFieldDisabled(field)"
+                      (valueChange)="onRangeTimeSideChange($event, field, 'to')"
+                    ></app-time-field-input>
                   }
                 </div>
               </div>

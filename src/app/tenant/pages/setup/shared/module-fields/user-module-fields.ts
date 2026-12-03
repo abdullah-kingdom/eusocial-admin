@@ -82,7 +82,14 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         key: 'working_hours',
         label: 'Working hours',
         icon: 'clock',
-        fields: [{ type: 'range', label: 'Working hours', config: { rangeType: 'time' } }],
+        fields: [
+          {
+            type: 'range',
+            label: 'Working hours',
+            // Same 12h Time UI as Form Template Time fields (HH : MM | AM/PM).
+            config: { rangeType: 'time', timeFormat: '12' },
+          },
+        ],
       },
       {
         key: 'time_off',
