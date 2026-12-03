@@ -27,7 +27,9 @@ import { resolveFieldOptionSource } from '../../utils/option-source.utils';
 import {
   getRangePlaceholderFrom,
   getRangePlaceholderTo,
+  normalizeRangeTimeFormat,
 } from '../../../../shared/dynamic-form/range-field.utils';
+import { TimeFieldInputComponent } from '../../../../shared/dynamic-form/time-field-input.component';
 import {
   getDefaultUnitCode,
   getUnitSymbol,
@@ -41,7 +43,7 @@ import { resolveImageDisplayUrl } from '../../utils/image-field.utils';
 @Component({
   selector: 'app-form-field-preview',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TimeFieldInputComponent],
   templateUrl: './form-field-preview.component.html',
   host: {
     class: 'block min-w-0 pointer-events-none select-none',
@@ -115,6 +117,14 @@ export class FormFieldPreviewComponent implements OnChanges {
 
   get rangePlaceholderTo(): string {
     return getRangePlaceholderTo(this.field);
+  }
+
+  /**
+   * 12-hour time ranges (Working hours) use the segmented Time field.
+   * 24-hour ranges keep the native time inputs.
+   */
+  get formTemplateTimePreviewUi(): boolean {
+    return normalizeRangeTimeFormat(this.field?.timeFormat) === '12';
   }
 
   get isMeasurementPreview(): boolean {
