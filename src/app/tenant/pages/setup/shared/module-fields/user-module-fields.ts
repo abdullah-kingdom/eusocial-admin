@@ -132,7 +132,18 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         key: 'notification_preference',
         label: 'Notification preference',
         icon: 'bell',
-        fields: [{ type: 'checkbox', label: 'Notification preference' }],
+        fields: [
+          {
+            type: 'checkbox',
+            label: 'Notification preference',
+            config: {
+              options: [
+                { label: 'Email', value: 'Email' },
+                { label: 'SMS', value: 'SMS' },
+              ],
+            },
+          },
+        ],
       },
     ],
   },
