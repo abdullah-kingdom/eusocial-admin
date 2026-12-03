@@ -10,7 +10,7 @@ export const ITEM_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
       { key: 'item_number', label: 'Item #', icon: 'hash', fields: [{ type: 'text', label: 'Item #' }] },
       { key: 'category', label: 'Category', icon: 'tag', fields: [{ type: 'select', label: 'Category' }] },
       { key: 'image', label: 'Image', icon: 'image', fields: [{ type: 'image', label: 'Image' }] },
-      { key: 'size', label: 'Size', icon: 'ruler', fields: [{ type: 'text', label: 'Size' }] },
+      { key: 'size', label: 'Size', icon: 'ruler', fields: [{ type: 'length', label: 'Size' }] },
       {
         key: 'pack_size_uom',
         label: 'Pack size / UOM',
