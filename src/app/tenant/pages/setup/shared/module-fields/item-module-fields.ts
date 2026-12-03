@@ -1,4 +1,7 @@
+import { toFieldName } from '../../../../form-builder/utils/form-field.factory';
 import { SetupModuleFieldGroup } from './setup-module-fields.model';
+
+const COMPLIANCE_ALLERGEN_FIELD_NAME = 'compliance_allergen_tags';
 
 /** Setup → Items: predefined Module Fields (client Figma, Item Form Builder). */
 export const ITEM_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
@@ -72,8 +75,54 @@ export const ITEM_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         key: 'compliance_allergen_tags',
         label: 'Compliance / allergen tags',
         icon: 'shield-check',
-        fields: [{ type: 'checkbox', label: 'Compliance / allergen tags' }],
+        fields: [
+          {
+            type: 'select',
+            label: 'Compliance / allergen tags',
+            config: { selectionType: 'multi' },
+          },
+        ],
       },
     ],
   },
 ];
+
+/**
+ * Saved Items forms may still store this module field as a checkbox.
+ * Keep its options and values, and present it as the existing multi-select.
+ */
+export function applyComplianceAllergenMultiSelect<
+  T extends {
+    type?: string;
+    name?: string;
+    label?: string;
+    selectionType?: string;
+    fieldTypeName?: string;
+  },
+>(fields: readonly T[]): T[] {
+  return fields.map((field) => {
+    const name = String(field.name ?? '').trim().toLowerCase();
+    const labelName = toFieldName(field.label);
+    if (
+      name !== COMPLIANCE_ALLERGEN_FIELD_NAME &&
+      labelName !== COMPLIANCE_ALLERGEN_FIELD_NAME
+    ) {
+      return field;
+    }
+
+    if (
+      field.type === 'select' &&
+      field.selectionType === 'multi' &&
+      field.fieldTypeName !== 'checkbox'
+    ) {
+      return field;
+    }
+
+    return {
+      ...field,
+      type: 'select',
+      fieldTypeName: 'select',
+      selectionType: 'multi',
+    };
+  });
+}
