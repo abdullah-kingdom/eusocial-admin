@@ -1433,6 +1433,35 @@ export class DynamicFormComponent implements OnDestroy {
     this.cdr.markForCheck();
   }
 
+  /** Range (time) sides — same segmented Time UI as standalone Time fields. */
+  onRangeTimeSideChange(
+    value: string | null,
+    field: DynamicField,
+    side: 'from' | 'to',
+  ): void {
+    const control = this.form?.get(field.name);
+    if (!control || control.disabled) {
+      return;
+    }
+
+    const current = normalizeRangeValue(control.value);
+    const nextSide = normalizeTimeFieldValue(value);
+    if (current[side] === nextSide) {
+      return;
+    }
+
+    const nextValue: RangeFieldValue = {
+      ...current,
+      [side]: nextSide,
+    };
+
+    control.setValue(nextValue);
+    control.markAsDirty();
+    control.markAsTouched();
+    this.emitNormalizedValue();
+    this.cdr.markForCheck();
+  }
+
   onNumberInput(event: Event, field: DynamicField, instanceId?: string): void {
     const input = event.target as HTMLInputElement;
     const control = instanceId

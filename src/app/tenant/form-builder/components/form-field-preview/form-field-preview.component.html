@@ -247,7 +247,14 @@
   </svg>
 </div>
 
-<div *ngIf="fieldType === 'range'" class="flex items-center gap-2">
+<div
+  *ngIf="fieldType === 'range'"
+  class="flex gap-2"
+  [class.items-center]="field.rangeType !== 'time' || !formTemplateTimePreviewUi"
+  [class.flex-col]="field.rangeType === 'time' && formTemplateTimePreviewUi"
+  [class.items-stretch]="field.rangeType === 'time' && formTemplateTimePreviewUi"
+  [class.min-w-0]="true"
+>
   <ng-container [ngSwitch]="field.rangeType || 'number'">
     <ng-container *ngSwitchCase="'date'">
       <input
@@ -269,23 +276,42 @@
       />
     </ng-container>
     <ng-container *ngSwitchCase="'time'">
-      <input
-        type="time"
-        [placeholder]="rangePlaceholderFrom"
-        disabled
-        tabindex="-1"
-        aria-disabled="true"
-        [class]="controlClass"
-      />
-      <span class="text-slate-400">–</span>
-      <input
-        type="time"
-        [placeholder]="rangePlaceholderTo"
-        disabled
-        tabindex="-1"
-        aria-disabled="true"
-        [class]="controlClass"
-      />
+      <!-- setup-user: Working hours uses Form Template Time UI (from – to) -->
+      <ng-container *ngIf="formTemplateTimePreviewUi; else defaultRangeTimePreview">
+        <app-time-field-input
+          [value]="null"
+          [timeFormat]="field.timeFormat || '12'"
+          [disabled]="true"
+          [showClear]="false"
+          [inputId]="field.id + '-preview-range-from'"
+        ></app-time-field-input>
+        <app-time-field-input
+          [value]="null"
+          [timeFormat]="field.timeFormat || '12'"
+          [disabled]="true"
+          [showClear]="false"
+          [inputId]="field.id + '-preview-range-to'"
+        ></app-time-field-input>
+      </ng-container>
+      <ng-template #defaultRangeTimePreview>
+        <input
+          type="time"
+          [placeholder]="rangePlaceholderFrom"
+          disabled
+          tabindex="-1"
+          aria-disabled="true"
+          [class]="controlClass"
+        />
+        <span class="text-slate-400">–</span>
+        <input
+          type="time"
+          [placeholder]="rangePlaceholderTo"
+          disabled
+          tabindex="-1"
+          aria-disabled="true"
+          [class]="controlClass"
+        />
+      </ng-template>
     </ng-container>
     <ng-container *ngSwitchDefault>
       <input

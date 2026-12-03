@@ -82,7 +82,14 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         key: 'working_hours',
         label: 'Working hours',
         icon: 'clock',
-        fields: [{ type: 'range', label: 'Working hours', config: { rangeType: 'time' } }],
+        fields: [
+          {
+            type: 'range',
+            label: 'Working hours',
+            // Same 12h Time UI as Form Template Time fields (HH : MM | AM/PM).
+            config: { rangeType: 'time', timeFormat: '12' },
+          },
+        ],
       },
       {
         key: 'time_off',
@@ -90,7 +97,30 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         icon: 'calendar',
         fields: [{ type: 'range', label: 'Time-off / blackout dates', config: { rangeType: 'date' } }],
       },
-      { key: 'time_zone', label: 'Time zone', icon: 'globe', fields: [{ type: 'select', label: 'Time zone' }] },
+      {
+        key: 'time_zone',
+        label: 'Time zone',
+        icon: 'globe',
+        fields: [
+          {
+            type: 'select',
+            label: 'Time zone',
+            config: {
+              // GET /api/timezones — same source as tenant/profile timezone pickers.
+              optionSource: {
+                type: 'api',
+                endpoint: 'timezones',
+                response: {
+                  labelKey: 'label',
+                  valueKey: 'name',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+        ],
+      },
     ],
   },
   {
@@ -102,7 +132,18 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         key: 'notification_preference',
         label: 'Notification preference',
         icon: 'bell',
-        fields: [{ type: 'checkbox', label: 'Notification preference' }],
+        fields: [
+          {
+            type: 'checkbox',
+            label: 'Notification preference',
+            config: {
+              options: [
+                { label: 'Email', value: 'Email' },
+                { label: 'SMS', value: 'SMS' },
+              ],
+            },
+          },
+        ],
       },
     ],
   },
