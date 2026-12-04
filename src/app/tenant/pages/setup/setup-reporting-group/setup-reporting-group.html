@@ -8,206 +8,349 @@
   (closed)="closeDeleteConfirm()"
 ></app-confirm-modal>
 
-<div class="p-4 md:p-6">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-6">
-    <div>
-      <h2 class="text-[20px] font-semibold text-[#161616] font-ibm m-0">
-        Reporting Groups
-      </h2>
-      <p class="mt-1 text-sm text-[#6F6F6F] font-ibm">
-        Organize existing items into groups and categories for kitchen reporting.
-      </p>
-    </div>
+<div class="min-h-screen bg-[#F3F4F6] p-4 font-ibm sm:p-6">
+  <div class="mb-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <h1 class="m-0 text-[1.75rem] font-semibold leading-tight tracking-tight text-[#161616]">
+      Reporting groups
+    </h1>
 
-    <button
-      *ngIf="canCreate"
-      type="button"
-      class="inline-flex items-center justify-center gap-2 rounded border border-[#FF9015] bg-[#FF9015] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#e57f0f] font-ibm"
-      (click)="openCreateGroup()"
-    >
-      + Create Reporting Group
-    </button>
+    @if (hasGroups() && canCreate) {
+      <button
+        type="button"
+        class="inline-flex items-center justify-center gap-1.5 self-start rounded-lg bg-[#FF9015] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#e57f0f] sm:self-auto"
+        (click)="openCreateGroup()"
+      >
+        <span aria-hidden="true" class="text-base leading-none">+</span>
+        New group
+      </button>
+    }
   </div>
 
   @if (loading()) {
-    <div class="rounded-xl border border-[#E0E0E0] bg-white px-6 py-16 text-center">
-      <p class="text-sm text-[#6F6F6F] font-ibm">Loading reporting groups...</p>
+    <div class="rounded-2xl border border-[#E5E7EB] bg-white px-6 py-16 text-center shadow-sm">
+      <p class="m-0 text-sm text-[#6B7280]">Loading reporting groups...</p>
     </div>
   } @else if (!hasGroups()) {
-    <div class="rounded-xl border border-dashed border-[#C6C6C6] bg-white px-6 py-16 text-center">
-      <p class="text-base font-medium text-[#161616] font-ibm">
-        No reporting groups yet
+    <div class="rounded-2xl border border-[#E5E7EB] bg-white px-4 py-14 text-center shadow-sm sm:px-8">
+      <div class="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F8EFE4] text-[#C4A06A]">
+        <svg viewBox="0 0 24 24" class="h-7 w-7" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 7.5h.01M4.5 5.5A2 2 0 0 1 6.5 3.5h5.17a2 2 0 0 1 1.42.59l6.82 6.82a2 2 0 0 1 0 2.82l-5.18 5.18a2 2 0 0 1-2.82 0L5.09 12.1a2 2 0 0 1-.59-1.42V6.5a1 1 0 0 1 1-1Z" />
+        </svg>
+      </div>
+      <h2 class="m-0 text-lg font-semibold text-[#161616]">Create your first group</h2>
+      <p class="mx-auto mt-1.5 max-w-md text-sm text-[#6B7280]">
+        Name it and press Create. You can rename or remove it later.
       </p>
-      <p class="mt-2 text-sm text-[#6F6F6F] font-ibm">
-        Create a reporting group, add categories, then assign existing items.
-      </p>
-      <button
-        *ngIf="canCreate"
-        type="button"
-        class="mt-6 inline-flex items-center justify-center rounded border border-[#FF9015] px-4 py-2 text-sm font-medium text-[#FF9015] transition hover:bg-[#FFF4EA] font-ibm"
-        (click)="openCreateGroup()"
-      >
-        Create your first group
-      </button>
+
+      @if (canCreate) {
+        <div class="mx-auto mt-6 flex w-full max-w-xl flex-col gap-2 sm:flex-row sm:items-center">
+          <input
+            type="text"
+            class="w-full rounded-lg border border-[#D1D5DB] bg-white px-3.5 py-2.5 text-sm text-[#161616] outline-none placeholder:text-[#9CA3AF] focus:border-[#FF9015] focus:ring-2 focus:ring-[#FF9015]/20"
+            [ngModel]="modalName()"
+            (ngModelChange)="modalName.set($event)"
+            (focus)="modalMode.set('create-group')"
+            (keydown)="onInlineNameKeydown($event)"
+            placeholder="Group name, e.g. Produce"
+          />
+          <button
+            type="button"
+            class="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#FF9015] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#e57f0f] disabled:opacity-50"
+            [disabled]="modalSaving()"
+            (click)="modalMode.set('create-group'); saveModal()"
+          >
+            {{ modalSaving() ? 'Saving...' : 'Create group' }}
+          </button>
+        </div>
+      }
     </div>
   } @else {
-    <div class="space-y-4">
-      @for (group of groups(); track trackByGroupId($index, group)) {
-        <div class="overflow-hidden rounded-xl border border-[#E0E0E0] bg-white shadow-sm">
-          <div
-            class="flex cursor-pointer items-center justify-between gap-3 bg-[#FFF7F0] px-4 py-3"
-            (click)="toggleGroup(group.id)"
-          >
-            <div class="flex min-w-0 items-center gap-3">
-              <span class="text-[#FF9015] text-sm font-ibm">
-                {{ isGroupExpanded(group.id) ? '▾' : '▸' }}
-              </span>
-              <div class="min-w-0">
-                <h3 class="truncate text-[15px] font-semibold text-[#161616] font-ibm m-0">
-                  {{ group.name }}
-                </h3>
-                <p class="mt-0.5 text-xs text-[#6F6F6F] font-ibm">
-                  {{ group.categories.length }}
-                  {{ group.categories.length === 1 ? 'category' : 'categories' }}
-                </p>
-              </div>
-            </div>
+    <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="m-0 text-sm text-[#6B7280]">
+        {{ groups().length }} {{ groups().length === 1 ? 'group' : 'groups' }}
+      </p>
+      <label class="relative block w-full sm:max-w-xs">
+        <span class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-[#9CA3AF]">
+          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <path stroke-linecap="round" d="M20 20l-3.5-3.5" />
+          </svg>
+        </span>
+        <input
+          type="search"
+          class="w-full rounded-lg border border-[#E5E7EB] bg-white py-2 pl-9 pr-3 text-sm text-[#161616] outline-none placeholder:text-[#9CA3AF] focus:border-[#FF9015]"
+          [ngModel]="groupSearch()"
+          (ngModelChange)="groupSearch.set($event)"
+          placeholder="Search groups"
+        />
+      </label>
+    </div>
 
-            <div class="flex shrink-0 items-center gap-2" (click)="$event.stopPropagation()">
-              <button
-                *ngIf="canEdit"
-                type="button"
-                class="rounded border border-[#FF9015]/40 px-2.5 py-1 text-xs font-medium text-[#FF9015] hover:bg-[#FFF4EA] font-ibm"
-                (click)="openAddCategory(group, $event)"
-              >
-                + Category
-              </button>
-              <button
-                *ngIf="canEdit"
-                type="button"
-                class="rounded border border-[#C6C6C6] px-2.5 py-1 text-xs font-medium text-[#525252] hover:bg-gray-50 font-ibm"
-                (click)="openEditGroup(group, $event)"
-              >
-                Edit
-              </button>
-              <button
-                *ngIf="canDelete"
-                type="button"
-                class="rounded border border-red-200 px-2.5 py-1 text-xs font-medium text-red-500 hover:bg-red-50 font-ibm"
-                (click)="confirmDeleteGroup(group, $event)"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
+    <div class="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-sm">
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[720px] border-collapse text-left">
+          <thead>
+            <tr class="border-b border-[#E5E7EB] text-xs font-medium text-[#9CA3AF]">
+              <th class="px-4 py-3 font-medium">Group</th>
+              <th class="w-36 px-4 py-3 font-medium">Vendors</th>
+              <th class="w-32 px-4 py-3 font-medium">Items</th>
+              <th class="w-14 px-3 py-3"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (isCreatingGroup()) {
+              <tr class="border-b border-[#F3F4F6] bg-white">
+                <td colspan="4" class="px-4 py-3">
+                  <ng-container *ngTemplateOutlet="inlineNameEditor; context: { placeholder: 'Group name, e.g. Produce' }"></ng-container>
+                </td>
+              </tr>
+            }
 
-          @if (isGroupExpanded(group.id)) {
-            <div class="border-t border-[#E0E0E0] px-4 py-4">
-              @if (!group.categories.length) {
-                <div class="rounded-lg border border-dashed border-[#D0D0D0] px-4 py-8 text-center">
-                  <p class="text-sm text-[#6F6F6F] font-ibm">
-                    No categories in this group yet.
-                  </p>
-                  <button
-                    type="button"
-                    class="mt-3 text-sm font-medium text-[#FF9015] hover:underline font-ibm"
-                    (click)="openAddCategory(group)"
-                  >
-                    Add a category
-                  </button>
-                </div>
+            @for (group of visibleGroups(); track trackByGroupId($index, group)) {
+              @if (isEditingGroup(group.id)) {
+                <tr class="border-b border-[#F3F4F6] bg-white">
+                  <td colspan="4" class="px-4 py-3">
+                    <ng-container *ngTemplateOutlet="inlineNameEditor; context: { placeholder: 'Group name' }"></ng-container>
+                  </td>
+                </tr>
               } @else {
-                <div class="space-y-3">
-                  @for (category of group.categories; track trackByCategoryId($index, category)) {
-                    <div class="rounded-lg border border-[#E8E8E8] bg-[#FAFAFA]">
-                      <div
-                        class="flex cursor-pointer items-center justify-between gap-3 px-3 py-2.5"
-                        (click)="toggleCategory(category.id)"
+                <tr
+                  class="cursor-pointer border-b border-[#F3F4F6] transition hover:bg-[#FAFAFA]"
+                  (click)="toggleGroup(group.id)"
+                >
+                  <td class="px-4 py-3.5">
+                    <div class="flex min-w-0 items-center gap-2.5">
+                      <span class="flex h-4 w-4 shrink-0 items-center justify-center text-[#9CA3AF]">
+                        @if (group.categories.length || isGroupExpanded(group.id) || isAddingCategory(group.id)) {
+                          <svg width="6" height="10" viewBox="0 0 6 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M1 1L5 5L1 9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+                          </svg>
+
+                        }
+                      </span>
+                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <g clip-path="url(#clip0_59086_110)">
+                        <path d="M4.375 4.37467H4.38083M1.75 6.99967V2.33301H6.41667L12.25 8.16634L7.58333 12.833L1.75 6.99967Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+                        </g>
+                        <defs>
+                        <clipPath id="clip0_59086_110">
+                        <rect width="14" height="14" fill="white"/>
+                        </clipPath>
+                        </defs>
+                      </svg>
+
+                      <span class="truncate text-sm font-semibold text-[#161616]">{{ group.name }}</span>
+                      @if (group.categories.length) {
+                        <span class="shrink-0 rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#6B7280]">
+                          {{ group.categories.length }} {{ group.categories.length === 1 ? 'sub-group' : 'sub-groups' }}
+                        </span>
+                      }
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5 text-sm">
+                    <ng-container *ngTemplateOutlet="countCell; context: { count: vendorCount(group), singular: 'vendor', plural: 'vendors' }"></ng-container>
+                  </td>
+                  <td class="px-4 py-3.5 text-sm">
+                    <ng-container *ngTemplateOutlet="countCell; context: { count: groupItemCount(group), singular: 'item', plural: 'items' }"></ng-container>
+                  </td>
+                  <td class="px-3 py-3.5 text-right" (click)="$event.stopPropagation()">
+                    @if (canEdit || canDelete) {
+                      <button
+                        type="button"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#F3F4F6]"
+                        aria-label="Group actions"
+                        (click)="toggleRowMenu('group:' + group.id, group, null, $event)"
                       >
+                        <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+                          <circle cx="5" cy="12" r="1.6" />
+                          <circle cx="12" cy="12" r="1.6" />
+                          <circle cx="19" cy="12" r="1.6" />
+                        </svg>
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+
+              @if (isGroupExpanded(group.id) && !isEditingGroup(group.id)) {
+                @for (category of group.categories; track trackByCategoryId($index, category)) {
+                  @if (isEditingCategory(category.id)) {
+                    <tr class="border-b border-[#F3F4F6] bg-white">
+                      <td colspan="4" class="px-4 py-3 pl-14">
+                        <ng-container *ngTemplateOutlet="inlineNameEditor; context: { placeholder: 'Sub-group name' }"></ng-container>
+                      </td>
+                    </tr>
+                  } @else {
+                    <tr
+                      class="cursor-pointer border-b border-[#F3F4F6] bg-[#FCFCFD] hover:bg-[#FAFAFA]"
+                      (click)="toggleCategory(category.id)"
+                    >
+                      <td class="px-4 py-3 pl-14">
                         <div class="flex min-w-0 items-center gap-2">
-                          <span class="text-[#525252] text-xs font-ibm">
-                            {{ isCategoryExpanded(category.id) ? '▾' : '▸' }}
-                          </span>
-                          <div class="min-w-0">
-                            <p class="truncate text-sm font-medium text-[#161616] font-ibm m-0">
-                              {{ category.name }}
-                            </p>
-                            <p class="text-xs text-[#8D8D8D] font-ibm">
-                              {{ category.items.length }}
-                              {{ category.items.length === 1 ? 'item' : 'items' }}
-                            </p>
-                          </div>
+                          <svg viewBox="0 0 24 24" class="h-4 w-4 shrink-0 text-[#D1D5DB]" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                            <path stroke-linecap="round" d="M6 4v8a4 4 0 0 0 4 4h8" />
+                          </svg>
+                          <span class="truncate text-sm text-[#161616]">{{ category.name }}</span>
                         </div>
-
-                        <div class="flex shrink-0 items-center gap-2" (click)="$event.stopPropagation()">
+                      </td>
+                      <td class="px-4 py-3 text-sm">
+                        <ng-container *ngTemplateOutlet="countCell; context: { count: vendorCount(category), singular: 'vendor', plural: 'vendors' }"></ng-container>
+                      </td>
+                      <td class="px-4 py-3 text-sm">
+                        <ng-container *ngTemplateOutlet="countCell; context: { count: category.items.length, singular: 'item', plural: 'items' }"></ng-container>
+                      </td>
+                      <td class="px-3 py-3 text-right" (click)="$event.stopPropagation()">
+                        @if (canEdit || canDelete) {
                           <button
-                            *ngIf="canEdit"
                             type="button"
-                            class="rounded border border-[#0054AC]/30 px-2 py-1 text-xs font-medium text-[#0054AC] hover:bg-[#EEF5FC] font-ibm"
-                            (click)="openAssignItems(group, category, $event)"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#F3F4F6]"
+                            aria-label="Sub-group actions"
+                            (click)="toggleRowMenu('category:' + category.id, group, category, $event)"
                           >
-                            Assign Items
+                            <svg viewBox="0 0 24 24" class="h-4 w-4" fill="currentColor" aria-hidden="true">
+                              <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
+                            </svg>
                           </button>
-                          <button
-                            *ngIf="canEdit"
-                            type="button"
-                            class="rounded border border-[#C6C6C6] px-2 py-1 text-xs font-medium text-[#525252] hover:bg-white font-ibm"
-                            (click)="openEditCategory(group, category, $event)"
-                          >
-                            Edit
-                          </button>
-                          <button
-                            *ngIf="canDelete"
-                            type="button"
-                            class="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-500 hover:bg-red-50 font-ibm"
-                            (click)="confirmDeleteCategory(group, category, $event)"
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </div>
-
-                      @if (isCategoryExpanded(category.id)) {
-                        <div class="border-t border-[#E8E8E8] bg-white px-3 py-3">
+                        }
+                      </td>
+                    </tr>
+                    @if (isCategoryExpanded(category.id)) {
+                      <tr class="border-b border-[#F3F4F6]">
+                        <td colspan="4" class="bg-white px-4 py-3 pl-20">
                           @if (!category.items.length) {
-                            <p class="text-sm text-[#8D8D8D] font-ibm">
-                              No items assigned. Use Assign Items to link existing catalog items.
-                            </p>
+                            <p class="m-0 text-sm text-[#9CA3AF]">No items assigned. Use Assign items to link existing catalog items.</p>
                           } @else {
-                            <ul class="space-y-2">
+                            <ul class="m-0 space-y-2 p-0">
                               @for (item of category.items; track trackByItemId($index, item)) {
-                                <li
-                                  class="flex items-center justify-between gap-3 rounded border border-[#ECECEC] px-3 py-2"
-                                >
-                                  <span class="text-sm text-[#161616] font-ibm">
-                                    {{ item.name }}
-                                  </span>
-                                  <button
-                                    type="button"
-                                    class="text-xs font-medium text-red-500 hover:underline font-ibm"
-                                    (click)="confirmRemoveItem(group, category, item, $event)"
-                                  >
-                                    Remove
-                                  </button>
+                                <li class="flex items-center justify-between gap-3 rounded-lg border border-[#ECECEC] px-3 py-2">
+                                  <span class="text-sm text-[#161616]">{{ item.name }}</span>
+                                  <button type="button" class="text-xs font-medium text-red-500 hover:underline" (click)="confirmRemoveItem(group, category, item, $event)">Remove</button>
                                 </li>
                               }
                             </ul>
                           }
-                        </div>
-                      }
-                    </div>
+                        </td>
+                      </tr>
+                    }
                   }
-                </div>
+                }
+
+                @if (isAddingCategory(group.id)) {
+                  <tr class="border-b border-[#F3F4F6] bg-white">
+                    <td colspan="4" class="px-4 py-3 pl-14">
+                      <ng-container *ngTemplateOutlet="inlineNameEditor; context: { placeholder: 'Sub-group name, e.g. Oatmilk' }"></ng-container>
+                    </td>
+                  </tr>
+                } @else if (!group.categories.length) {
+                  <tr class="border-b border-[#F3F4F6]">
+                    <td colspan="4" class="px-4 py-4 pl-14 text-sm text-[#9CA3AF]">
+                      No sub-groups yet.
+                      @if (canEdit) {
+                        <button type="button" class="ml-1 font-medium text-[#FF9015] hover:underline" (click)="openAddCategory(group)">Add a sub-group</button>
+                      }
+                    </td>
+                  </tr>
+                }
               }
-            </div>
-          }
-        </div>
-      }
+            }
+
+            @if (!visibleGroups().length) {
+              <tr>
+                <td colspan="4" class="px-4 py-10 text-center text-sm text-[#6B7280]">No groups match your search.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </div>
   }
 </div>
 
-@if (modalMode()) {
+<ng-template #inlineNameEditor let-placeholder="placeholder">
+  <div class="flex flex-col gap-2 lg:flex-row lg:items-center">
+    <input
+      type="text"
+      class="w-full rounded-lg border border-[#FF9015] bg-white px-3.5 py-2 text-sm text-[#161616] outline-none ring-2 ring-[#FF9015]/15 placeholder:text-[#9CA3AF] lg:max-w-xl"
+      [ngModel]="modalName()"
+      (ngModelChange)="modalName.set($event)"
+      (keydown)="onInlineNameKeydown($event)"
+      [placeholder]="placeholder"
+      autofocus
+    />
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="rounded-lg bg-[#FF9015] px-4 py-2 text-sm font-semibold text-white hover:bg-[#e57f0f] disabled:opacity-50"
+        [disabled]="modalSaving()"
+        (click)="saveModal()"
+      >
+        {{ modalSaving() ? 'Saving...' : 'Save' }}
+      </button>
+      <button
+        type="button"
+        class="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+        (click)="closeModal()"
+      >
+        Cancel
+      </button>
+    </div>
+    <span class="hidden items-center gap-1.5 text-xs text-[#9CA3AF] lg:ml-auto lg:inline-flex">
+      <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-[#FF9015]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 10l-5 5 5 5" />
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 15h10a6 6 0 0 0 0-12H9" />
+      </svg>
+      Enter to save · Esc to cancel
+    </span>
+  </div>
+</ng-template>
+
+<ng-template #countCell let-count="count" let-singular="singular" let-plural="plural">
+  @if (count > 0) {
+    <span class="font-semibold text-[#161616]">{{ count }}</span>
+    <span class="text-[#6B7280]"> {{ count === 1 ? singular : plural }}</span>
+  } @else {
+    <span class="text-[#9CA3AF]">None</span>
+  }
+</ng-template>
+
+@if (openMenuKey() && menuContext(); as ctx) {
+  <div
+    data-reporting-row-menu
+    class="fixed z-50 w-44 rounded-xl border border-[#E5E7EB] bg-white py-1 text-left shadow-lg"
+    [style.top.px]="menuPosition()?.top ?? 0"
+    [style.left.px]="menuPosition()?.left ?? 0"
+    (click)="$event.stopPropagation()"
+  >
+    @if (ctx.category; as category) {
+      @if (canEdit) {
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#161616] hover:bg-[#F9FAFB]" (click)="openEditCategory(ctx.group, category, $event); closeRowMenu()">Edit</button>
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#161616] hover:bg-[#F9FAFB]" (click)="openAssignItems(ctx.group, category, $event); closeRowMenu()">Assign items</button>
+      }
+      @if (canDelete) {
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#EF4444] hover:bg-[#FEF2F2]" (click)="confirmDeleteCategory(ctx.group, category, $event); closeRowMenu()">Delete</button>
+      }
+    } @else {
+      @if (canEdit) {
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#161616] hover:bg-[#F9FAFB]" (click)="openEditGroup(ctx.group, $event); closeRowMenu()">
+          <svg viewBox="0 0 24 24" class="h-4 w-4 text-[#6B7280]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4 11.5-11.5Z" /></svg>
+          Edit
+        </button>
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#161616] hover:bg-[#F9FAFB]" (click)="openAddCategory(ctx.group, $event); closeRowMenu()">
+          <svg viewBox="0 0 24 24" class="h-4 w-4 text-[#6B7280]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 4v10a4 4 0 0 0 4 4h8M14 14l4 4-4 4" /></svg>
+          Add sub-group
+        </button>
+      }
+      @if (canDelete) {
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#EF4444] hover:bg-[#FEF2F2]" (click)="confirmDeleteGroup(ctx.group, $event); closeRowMenu()">
+          <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5h6v2m-8 0 1 12h8l1-12" /></svg>
+          Delete
+        </button>
+      }
+    }
+  </div>
+}
+
+@if (modalMode() === 'assign-items') {
   <div
     class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
     (click)="closeModal()"
@@ -217,107 +360,63 @@
       (click)="$event.stopPropagation()"
     >
       <div class="flex items-center justify-between border-b border-[#E8E8E8] px-5 py-4">
-        <h3 class="text-base font-semibold text-[#161616] font-ibm m-0">
-          {{ modalTitle() }}
-        </h3>
-        <button
-          type="button"
-          class="text-[#6F6F6F] hover:text-[#161616]"
-          (click)="closeModal()"
-          aria-label="Close"
-        >
-          ✕
-        </button>
+        <h3 class="m-0 font-ibm text-base font-semibold text-[#161616]">{{ modalTitle() }}</h3>
+        <button type="button" class="text-[#6F6F6F] hover:text-[#161616]" (click)="closeModal()" aria-label="Close">✕</button>
       </div>
 
       <div class="px-5 py-4">
-        @if (modalMode() !== 'assign-items') {
-          <label class="block text-sm font-medium text-[#525252] font-ibm mb-1.5">
-            {{ modalMode()?.includes('category') ? 'Category name' : 'Group name' }}
-          </label>
-          <input
-            type="text"
-            class="w-full border border-[#C6C6C6] px-3 py-2.5 text-sm text-[#161616] outline-none focus:border-[#FF9015] font-ibm"
-            [ngModel]="modalName()"
-            (ngModelChange)="modalName.set($event)"
-            [placeholder]="modalMode()?.includes('category') ? 'e.g. Produce' : 'e.g. Product Specific Items'"
-            (keydown.enter)="saveModal()"
-          />
+        <p class="mb-3 font-ibm text-sm text-[#6F6F6F]">
+          Select existing items to assign to this category. Item records are managed in the Items module.
+        </p>
+        <input
+          type="search"
+          class="mb-3 w-full border border-[#C6C6C6] px-3 py-2.5 font-ibm text-sm text-[#161616] outline-none focus:border-[#FF9015]"
+          [ngModel]="catalogSearch()"
+          (ngModelChange)="catalogSearch.set($event)"
+          placeholder="Search items..."
+        />
+
+        @if (catalogLoading()) {
+          <div class="py-10 text-center font-ibm text-sm text-[#6F6F6F]">Loading items...</div>
+        } @else if (!filteredCatalogItems().length) {
+          <div class="rounded-lg border border-dashed border-[#D0D0D0] px-4 py-8 text-center font-ibm text-sm text-[#6F6F6F]">
+            No items found. Create items in the Items module first.
+          </div>
         } @else {
-          <p class="mb-3 text-sm text-[#6F6F6F] font-ibm">
-            Select existing items to assign to this category. Item records are managed in the Items module.
-          </p>
-
-          <input
-            type="search"
-            class="mb-3 w-full border border-[#C6C6C6] px-3 py-2.5 text-sm text-[#161616] outline-none focus:border-[#FF9015] font-ibm"
-            [ngModel]="catalogSearch()"
-            (ngModelChange)="catalogSearch.set($event)"
-            placeholder="Search items..."
-          />
-
-          @if (catalogLoading()) {
-            <div class="py-10 text-center text-sm text-[#6F6F6F] font-ibm">
-              Loading items...
-            </div>
-          } @else if (!filteredCatalogItems().length) {
-            <div class="rounded-lg border border-dashed border-[#D0D0D0] px-4 py-8 text-center text-sm text-[#6F6F6F] font-ibm">
-              No items found. Create items in the Items module first.
-            </div>
-          } @else {
-            <div class="max-h-72 space-y-2 overflow-y-auto pr-1">
-              @for (item of filteredCatalogItems(); track item.id) {
-                <label
-                  [class]="isItemAssigned(item.id)
-                    ? 'flex items-center gap-3 rounded border border-[#ECECEC] px-3 py-2 opacity-50 cursor-not-allowed'
-                    : 'flex cursor-pointer items-center gap-3 rounded border border-[#ECECEC] px-3 py-2 hover:bg-[#FAFAFA]'"
-                >
-                  <input
-                    type="checkbox"
-                    class="h-4 w-4 accent-[#FF9015]"
-                    [checked]="isCatalogItemSelected(item.id)"
-                    [disabled]="isItemAssigned(item.id)"
-                    (change)="toggleCatalogItem(item.id)"
-                  />
-                  <span class="text-sm text-[#161616] font-ibm">{{ item.name }}</span>
-                  @if (isItemAssigned(item.id)) {
-                    <span class="ml-auto text-xs text-[#8D8D8D] font-ibm">Already assigned</span>
-                  }
-                </label>
-              }
-            </div>
-          }
+          <div class="max-h-72 space-y-2 overflow-y-auto pr-1">
+            @for (item of filteredCatalogItems(); track item.id) {
+              <label
+                [class]="isItemAssigned(item.id)
+                  ? 'flex cursor-not-allowed items-center gap-3 rounded border border-[#ECECEC] px-3 py-2 opacity-50'
+                  : 'flex cursor-pointer items-center gap-3 rounded border border-[#ECECEC] px-3 py-2 hover:bg-[#FAFAFA]'"
+              >
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 accent-[#FF9015]"
+                  [checked]="isCatalogItemSelected(item.id)"
+                  [disabled]="isItemAssigned(item.id)"
+                  (change)="toggleCatalogItem(item.id)"
+                />
+                <span class="font-ibm text-sm text-[#161616]">{{ item.name }}</span>
+                @if (isItemAssigned(item.id)) {
+                  <span class="ml-auto font-ibm text-xs text-[#8D8D8D]">Already assigned</span>
+                }
+              </label>
+            }
+          </div>
         }
       </div>
 
       <div class="flex justify-end gap-3 border-t border-[#E8E8E8] px-5 py-4">
+        <button type="button" class="rounded border border-[#C6C6C6] px-4 py-2 font-ibm text-sm font-medium text-[#525252] hover:bg-gray-50" (click)="closeModal()">Cancel</button>
         <button
           type="button"
-          class="rounded border border-[#C6C6C6] px-4 py-2 text-sm font-medium text-[#525252] hover:bg-gray-50 font-ibm"
-          (click)="closeModal()"
+          class="rounded bg-[#FF9015] px-4 py-2 font-ibm text-sm font-medium text-white hover:bg-[#e57f0f] disabled:opacity-50"
+          [disabled]="modalSaving()"
+          (click)="saveAssignedItems()"
         >
-          Cancel
+          {{ modalSaving() ? 'Saving...' : 'Save Assignments' }}
         </button>
-
-        @if (modalMode() === 'assign-items') {
-          <button
-            type="button"
-            class="rounded bg-[#FF9015] px-4 py-2 text-sm font-medium text-white hover:bg-[#e57f0f] disabled:opacity-50 font-ibm"
-            [disabled]="modalSaving()"
-            (click)="saveAssignedItems()"
-          >
-            {{ modalSaving() ? 'Saving...' : 'Save Assignments' }}
-          </button>
-        } @else {
-          <button
-            type="button"
-            class="rounded bg-[#FF9015] px-4 py-2 text-sm font-medium text-white hover:bg-[#e57f0f] disabled:opacity-50 font-ibm"
-            [disabled]="modalSaving()"
-            (click)="saveModal()"
-          >
-            {{ modalSaving() ? 'Saving...' : 'Save' }}
-          </button>
-        }
       </div>
     </div>
   </div>
