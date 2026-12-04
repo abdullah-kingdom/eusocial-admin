@@ -22,8 +22,13 @@ import {
 export class SetupEntityHeaderComponent {
   /** Breadcrumb parent label (e.g. Users). */
   @Input({ required: true }) parentLabel!: string;
-  /** Page title / breadcrumb current (e.g. Add user / Maria Lopez). */
+  /** Page title (e.g. Add user / Edit job position). */
   @Input({ required: true }) title!: string;
+  /**
+   * Breadcrumb current label when it differs from the page title
+   * (e.g. job name). Falls back to `title`.
+   */
+  @Input() breadcrumbCurrent = '';
 
   /**
    * Edit-existing entry layout: avatar initials + metadata subtitle

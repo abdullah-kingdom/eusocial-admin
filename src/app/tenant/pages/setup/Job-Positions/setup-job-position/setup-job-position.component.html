@@ -2,275 +2,191 @@
   <app-eu-loader></app-eu-loader>
 </ng-container>
 
-<div class="bg-gray-100 p-4 min-h-screen flex flex-col font-ibm">
-
+<div class="min-h-screen bg-[#F3F4F6] p-4 font-ibm sm:p-6">
   <app-setup-entity-header
-    parentLabel="Job Positions"
+    parentLabel="Job positions"
     [title]="pageTitle"
+    [breadcrumbCurrent]="jobTitle.trim() || pageTitle"
     [showActiveToggle]="false"
     [showBuilderAction]="false"
     (parentClick)="goToJobListing()"
-  >
-    <div setupHeaderActions class="setup-job-header__steps text-sm font-ibm">
-      <span
-        class="inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold"
-        [ngClass]="currentStep === 1 ? 'bg-[#fe9015] text-white' : 'bg-[#D0DD28] text-[#161616]'"
-      >
-        1
-      </span>
-      <span class="text-gray-600">Details</span>
-      <span class="text-gray-300 mx-1">—</span>
-      <span
-        class="inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-semibold"
-        [ngClass]="currentStep === 2 ? 'bg-[#fe9015] text-white' : 'bg-gray-200 text-gray-500'"
-      >
-        2
-      </span>
-      <span class="text-gray-600">Permissions</span>
-    </div>
-  </app-setup-entity-header>
+  ></app-setup-entity-header>
 
-  <!-- ═══════════════ STEP 1: Job details ═══════════════ -->
-  <ng-container *ngIf="currentStep === 1">
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 max-w-2xl">
-      <h3 class="text-[15px] font-semibold text-[#111827] font-ibm mb-1">
-        Job Position Information
-      </h3>
-      <p class="text-[13px] text-gray-500 font-ibm mb-6">
-        Enter the job position details, then continue to configure permissions.
+  <div class="w-full min-w-0 max-w-full rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm sm:p-5">
+    <div class="mb-4">
+      <label class="mb-2 block text-[13px] font-medium text-[#374151]" for="job-position-name">
+        Job position name <span class="text-[#F04438]">*</span>
+      </label>
+      <input
+        id="job-position-name"
+        type="text"
+        [(ngModel)]="jobTitle"
+        name="jobTitle"
+        placeholder="Enter job position name"
+        class="w-full rounded-lg border border-[#FF9015] bg-white px-3 py-2.5 text-[14px] text-[#161616] placeholder:text-[#A8A8A8] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/25"
+      />
+      <p class="mt-2 text-[12px] text-[#9CA3AF]">
+        Shown in Users, in form assignments and in reports.
       </p>
+    </div>
 
-      <div class="mb-2">
-        <label class="block text-[13px] font-medium text-gray-700 font-ibm mb-2">
-          Job Position Name <span class="text-red-500">*</span>
-        </label>
-        <input
-          type="text"
-          [(ngModel)]="jobTitle"
-          name="jobTitle"
-          placeholder="Enter Job Title"
-          class="border border-[#FF9015] px-3 w-full placeholder-[#A8A8A8] text-[#161616] focus:outline-none py-3 text-[14px] bg-transparent rounded-lg font-ibm"
-        />
-        <p class="text-xs text-gray-400 mt-1 font-ibm">Job Position Field</p>
+    <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div class="rounded-lg bg-[#F3F4F6] px-4 py-3">
+        <p class="text-[12px] text-[#6B7280]">People with this position</p>
+        <p class="mt-1 text-[14px] font-medium text-[#161616]">
+          {{ assignedPeople.length }}
+          @if (assignedPeople.length) {
+            <span class="font-normal text-[#374151]"> · {{ assignedPeople.join(', ') }}</span>
+          }
+        </p>
+      </div>
+      <div class="rounded-lg bg-[#F3F4F6] px-4 py-3">
+        <p class="text-[12px] text-[#6B7280]">Permissions</p>
+        <p class="mt-1 text-[14px] font-medium text-[#161616]">
+          {{ selectedCount }} of {{ totalPermissionCount }} allowed
+        </p>
       </div>
     </div>
 
-    <div class="flex justify-end gap-3 mt-8">
-      @if (isEditMode) {
-        <button type="button" (click)="deleteJob()" class="btn btn--delete" [disabled]="isLoading">
-          Delete
-        </button>
+    @if (isLoadingPermissions) {
+        <div class="flex items-center justify-center py-12">
+          <div class="text-center">
+            <div class="mb-3 inline-block h-8 w-8 animate-spin rounded-full border-2 border-[#FF9015] border-t-transparent"></div>
+            <p class="text-sm text-[#6B7280]">Loading permissions...</p>
+          </div>
+        </div>
+      } @else if (permissionsLoadError) {
+        <div class="flex items-center justify-center py-12">
+          <div class="max-w-sm text-center">
+            <p class="mb-4 text-sm text-[#F04438]">Failed to load permissions. Please try again.</p>
+            <button type="button" class="btn btn--cancel" (click)="loadPermissions()">Retry</button>
+          </div>
+        </div>
+      } @else if (permissionModules.length === 0) {
+        <p class="py-10 text-center text-sm text-[#6B7280]">No permissions available.</p>
+      } @else {
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[720px] border-collapse text-left">
+            <thead>
+              <tr class="text-[12px] font-medium text-[#6B7280]">
+                <th class="pb-2 pr-4 font-medium">Module</th>
+                @for (column of matrixColumns; track column) {
+                  <th class="w-[4.5rem] pb-2 text-center font-medium">{{ column }}</th>
+                }
+                <th class="pb-2"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-b border-[#E5E7EB]">
+                <td class="py-3 pr-4 text-[13px] text-[#6B7280]">Whole column</td>
+                @for (column of matrixColumns; track column) {
+                  <td class="py-3 text-center">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 rounded border-[#D1D5DB] accent-[#161616]"
+                      [checked]="isColumnFullySelected(column)"
+                      [indeterminate]="isColumnPartiallySelected(column)"
+                      [attr.aria-label]="'Select all ' + column + ' permissions'"
+                      (change)="onColumnToggle(column, $event)"
+                    />
+                  </td>
+                }
+                <td></td>
+              </tr>
+
+              @for (module of permissionModules; track module.name) {
+                <tr class="border-b border-[#F3F4F6] last:border-b-0">
+                  <td class="py-3.5 pr-4 align-middle">
+                    <div class="text-[14px] font-semibold text-[#161616]">{{ module.name }}</div>
+                    @if (moduleSubtitle(module.name)) {
+                      <div class="mt-0.5 text-[12px] text-[#9CA3AF]">{{ moduleSubtitle(module.name) }}</div>
+                    }
+                  </td>
+                  @for (column of matrixColumns; track column) {
+                    <td class="py-3.5 text-center align-middle">
+                      @if (permissionForAction(module, column); as perm) {
+                        <input
+                          type="checkbox"
+                          class="h-4 w-4 rounded border-[#D1D5DB] accent-[#161616]"
+                          [checked]="isPermissionSelected(perm.id)"
+                          [attr.aria-label]="module.name + ' ' + column"
+                          (change)="onPermissionCheckboxChange($event, perm.id)"
+                        />
+                      }
+                    </td>
+                  }
+                  <td class="py-3.5 align-middle">
+                    <div class="flex flex-wrap justify-end gap-2">
+                      @for (perm of extraPermissions(module); track perm.id) {
+                        <label
+                          class="inline-flex items-center gap-2 rounded-full border border-[#FF9015] bg-white px-3 py-1 text-[12px] font-medium text-[#161616]"
+                        >
+                          <input
+                            type="checkbox"
+                            class="h-3.5 w-3.5 rounded border-[#FF9015] accent-[#FF9015]"
+                            [checked]="isPermissionSelected(perm.id)"
+                            (change)="onPermissionCheckboxChange($event, perm.id)"
+                          />
+                          {{ permissionLabel(perm.name) }}
+                        </label>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
 
-      <button type="button" (click)="resetForm()" class="btn btn--cancel" [disabled]="isLoading">
+      @if (permissionsTouched && selectedPermissionIds.length === 0) {
+        <div class="mt-4 flex items-center gap-2 text-sm font-medium text-[#F04438]">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 8v4m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
+          </svg>
+          <span>Please select at least one permission</span>
+        </div>
+      }
+
+    <div class="mt-4 flex w-full flex-wrap items-center justify-between gap-3">
+    <div>
+      @if (isEditMode) {
+        <button
+          type="button"
+          (click)="deleteJob()"
+          class="inline-flex items-center gap-2 rounded-lg border border-[#F04438] bg-white px-3.5 py-2 text-[13px] font-medium text-[#F04438] transition hover:bg-[#FEF3F2] disabled:cursor-not-allowed disabled:opacity-50"
+          [disabled]="isLoading || isSavingPermissions"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-12" />
+          </svg>
+          Delete position
+        </button>
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center justify-end gap-2">
+      <button
+        type="button"
+        (click)="resetForm()"
+        class="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-[13px] font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+        [disabled]="isLoading || isSavingPermissions"
+      >
         Cancel
       </button>
 
       <button
         type="button"
-        (click)="continueToPermissions()"
-        class="btn btn--save"
-        [disabled]="isLoading"
+        (click)="savePermissions()"
+        class="rounded-lg bg-[#FF9015] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#E67A00] disabled:cursor-not-allowed disabled:opacity-50"
+        [disabled]="isSavingPermissions || isLoadingPermissions || isLoading"
       >
-        {{ isEditMode ? 'Continue to Permissions' : 'Save & Continue' }}
+        {{ isSavingPermissions ? 'Saving permissions...' : 'Save permissions' }}
       </button>
     </div>
-  </ng-container>
-
-  <!-- ═══════════════ STEP 2: Permissions ═══════════════ -->
-  <ng-container *ngIf="currentStep === 2">
-    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex-1 flex flex-col min-h-[28rem]">
-
-      <!-- Permissions toolbar -->
-      <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-100 bg-gray-50">
-        <div>
-          <h3 class="text-[15px] font-semibold text-[#111827] font-ibm">
-            {{ jobTitle || 'Job Position' }} — Permissions
-          </h3>
-          <p class="text-[12px] text-gray-500 font-ibm mt-0.5">
-            Select permissions by module. Only selected permission IDs will be submitted.
-          </p>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <span class="text-[13px] font-medium font-ibm text-[#ea580c] bg-orange-50 border border-orange-100 px-3 py-1.5 rounded-lg">
-            {{ selectedCount }} selected
-          </span>
-        </div>
-      </div>
-
-      <!-- Loading permissions -->
-      <div *ngIf="isLoadingPermissions" class="flex-1 flex items-center justify-center p-10">
-        <div class="text-center">
-          <div class="inline-block w-8 h-8 border-2 border-[#fe9015] border-t-transparent rounded-full animate-spin mb-3"></div>
-          <p class="text-sm text-gray-600 font-ibm">Loading permissions...</p>
-        </div>
-      </div>
-
-      <!-- Error state -->
-      <div *ngIf="!isLoadingPermissions && permissionsLoadError" class="flex-1 flex items-center justify-center p-10">
-        <div class="text-center max-w-sm">
-          <p class="text-sm text-red-600 font-ibm mb-4">
-            Failed to load permissions. Please try again.
-          </p>
-          <button type="button" class="btn btn--cancel" (click)="loadPermissions()">
-            Retry
-          </button>
-        </div>
-      </div>
-
-      <!-- Empty state -->
-      <div
-        *ngIf="!isLoadingPermissions && !permissionsLoadError && permissionModules.length === 0"
-        class="flex-1 flex items-center justify-center p-10"
-      >
-        <p class="text-sm text-gray-500 font-ibm">No permissions available.</p>
-      </div>
-
-      <!-- Module / permission split panel -->
-      <div
-        *ngIf="!isLoadingPermissions && !permissionsLoadError && permissionModules.length > 0"
-        class="flex flex-col md:flex-row flex-1 min-h-0"
-      >
-
-        <!-- Left: modules -->
-        <aside class="md:w-64 lg:w-72 border-b md:border-b-0 md:border-r border-gray-100 bg-white flex flex-col shrink-0">
-          <div class="p-3 border-b border-gray-100">
-            <input
-              type="search"
-              [(ngModel)]="moduleSearch"
-              (ngModelChange)="onModuleSearchChange()"
-              name="moduleSearch"
-              placeholder="Search modules..."
-              class="w-full border border-gray-200 rounded-lg px-3 py-2 text-[13px] font-ibm text-[#161616] placeholder-gray-400 focus:outline-none focus:border-[#FF9015]"
-            />
-          </div>
-
-          <div class="overflow-y-auto max-h-48 md:max-h-none md:flex-1 p-2">
-            <button
-              type="button"
-              *ngFor="let module of filteredModules; let i = index"
-              class="w-full text-left px-3 py-2.5 rounded-lg mb-1 transition-colors font-ibm"
-              [ngClass]="i === activeModuleIndex
-                ? 'bg-orange-50 text-[#ea580c] border border-orange-200'
-                : 'text-gray-700 hover:bg-gray-50 border border-transparent'"
-              (click)="selectModule(i)"
-            >
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[13px] font-medium truncate">{{ module.name }}</span>
-                <span
-                  *ngIf="moduleSelectedCount(module) > 0"
-                  class="text-[11px] font-semibold bg-[#fe9015] text-white rounded-full min-w-[1.25rem] h-5 px-1.5 inline-flex items-center justify-center"
-                >
-                  {{ moduleSelectedCount(module) }}
-                </span>
-              </div>
-            </button>
-
-            <p *ngIf="filteredModules.length === 0" class="text-[12px] text-gray-400 px-3 py-4 font-ibm">
-              No modules match your search.
-            </p>
-          </div>
-        </aside>
-
-        <!-- Right: permissions for active module -->
-        <section class="flex-1 p-5 md:p-6 min-w-0">
-          <ng-container *ngIf="activeModule as module">
-            <div class="flex flex-wrap items-start justify-between gap-3 mb-5">
-              <div>
-                <h4 class="text-[16px] font-semibold text-[#111827] font-ibm">
-                  {{ module.name }} Permissions
-                </h4>
-                <p class="text-[12px] text-gray-500 font-ibm mt-1">
-                  {{ activeModuleSelectedCount }} of {{ module.permissions.length }} selected in this module
-                </p>
-              </div>
-
-              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  class="h-4 w-4 rounded border-gray-300 text-[#ea580c] focus:ring-[#ea580c]"
-                  [checked]="isModuleFullySelected(module)"
-                  [indeterminate]="isModulePartiallySelected(module)"
-                  (change)="onSelectAllChange($event)"
-                />
-                <span class="text-[13px] font-medium text-gray-700 font-ibm">Select all</span>
-              </label>
-            </div>
-
-            <div class="space-y-2 max-w-xl">
-              <label
-                *ngFor="let perm of module.permissions"
-                class="flex items-center justify-between gap-4 rounded-xl border px-4 py-3 cursor-pointer transition-all duration-150"
-                [ngClass]="isPermissionSelected(perm.id)
-                  ? 'border-[#fe9015] bg-orange-50'
-                  : 'border-gray-200 bg-gray-50 hover:border-gray-300 hover:bg-white'"
-              >
-                <span class="text-[14px] font-medium text-[#111827] font-ibm">
-                  {{ perm.name }}
-                </span>
-
-                <input
-                  type="checkbox"
-                  class="h-4 w-4 rounded border-gray-300 text-[#ea580c] focus:ring-[#ea580c]"
-                  [checked]="isPermissionSelected(perm.id)"
-                  (change)="onPermissionCheckboxChange($event, perm.id)"
-                />
-              </label>
-            </div>
-
-            <div *ngIf="module.permissions.length === 0" class="text-sm text-gray-400 font-ibm py-6">
-              No permissions in this module.
-            </div>
-          </ng-container>
-        </section>
-      </div>
     </div>
-
-    <!-- Validation -->
-    <div
-      *ngIf="permissionsTouched && selectedPermissionIds.length === 0"
-      class="mt-4 flex items-center gap-2 text-red-500 text-sm font-medium font-ibm"
-    >
-      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-          d="M12 8v4m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z" />
-      </svg>
-      <span>Please select at least one permission</span>
-    </div>
-
-    <!-- Bottom actions -->
-    <div class="flex flex-wrap justify-between gap-3 mt-8">
-      <button
-        type="button"
-        (click)="backToDetails()"
-        class="btn btn--cancel"
-        [disabled]="isSavingPermissions"
-      >
-        Back
-      </button>
-
-      <div class="flex gap-3">
-        <button
-          type="button"
-          (click)="resetForm()"
-          class="btn btn--cancel"
-          [disabled]="isSavingPermissions"
-        >
-          Cancel
-        </button>
-
-        <button
-          type="button"
-          (click)="savePermissions()"
-          class="btn btn--save"
-          [disabled]="isSavingPermissions || isLoadingPermissions"
-        >
-          {{ isSavingPermissions ? 'Saving permissions...' : 'Save Permissions' }}
-        </button>
-      </div>
-    </div>
-  </ng-container>
+  </div>
 </div>
 
 <app-confirm-modal

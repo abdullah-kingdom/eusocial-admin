@@ -27,9 +27,6 @@ export class SetupJobPositionComponent {
     private toastr: ToastrService,
   ) {}
 
-  /** 1 = Job details, 2 = Permission configuration */
-  currentStep: 1 | 2 = 1;
-
   selectedJobId: number | null = null;
   /** True when this session started from /edit/:id (not after create → permissions). */
   openedAsEdit = false;
@@ -40,6 +37,9 @@ export class SetupJobPositionComponent {
   permissionModules: JobPermissionModule[] = [];
   activeModuleIndex = 0;
   moduleSearch = '';
+
+  /** Display-only names from the loaded job. Not sent back to the API. */
+  assignedPeople: string[] = [];
 
   isLoading = false;
   isLoadingPermissions = false;
@@ -56,11 +56,14 @@ export class SetupJobPositionComponent {
   }
 
   get pageTitle(): string {
-    if (this.currentStep === 2) {
-      return 'Configure Permissions';
-    }
     return this.isEditMode ? 'Edit job position' : 'Add job position';
   }
+
+  get totalPermissionCount(): number {
+    return this.permissionModules.reduce((total, module) => total + module.permissions.length, 0);
+  }
+
+  readonly matrixColumns = ['View', 'Create', 'Edit', 'Delete'] as const;
 
   get filteredModules(): JobPermissionModule[] {
     const query = this.moduleSearch.trim().toLowerCase();
@@ -103,55 +106,8 @@ export class SetupJobPositionComponent {
       this.openedAsEdit = true;
       this.loadJobDetails();
     }
-  }
 
-  // ─── Step 1: Job details ───────────────────────────────────────────
-
-  continueToPermissions(): void {
-    if (!this.jobTitle.trim()) {
-      this.toastr.error('Job title is required');
-      return;
-    }
-
-    // Edit flow, or create flow after the Job Position was already created.
-    if (this.selectedJobId) {
-      this.openPermissionStep();
-      return;
-    }
-
-    this.createJobThenOpenPermissions();
-  }
-
-  private createJobThenOpenPermissions(): void {
-    this.isLoading = true;
-
-    // Create first so we retain the real Job Position ID for the permission step.
-    // Permissions are assigned in step 2 via update.
-    const payload = {
-      name: this.jobTitle.trim(),
-      permissionIds: [] as number[],
-    };
-
-    this.tenantJobPosition.createJobPosition(payload).subscribe({
-      next: (res: any) => {
-        const createdId = this.extractCreatedId(res);
-        this.isLoading = false;
-
-        if (!createdId) {
-          this.toastr.error('Job created but ID was not returned. Please edit it from the list.');
-          this.redirectToListing();
-          return;
-        }
-
-        this.selectedJobId = createdId;
-        this.toastr.success('Job Position created. Configure permissions next.');
-        this.openPermissionStep();
-      },
-      error: (err) => {
-        this.isLoading = false;
-        this.toastr.error(err?.error?.message || 'Failed to create Job Position');
-      },
-    });
+    this.loadPermissions();
   }
 
   private extractCreatedId(res: any): number | null {
@@ -163,24 +119,6 @@ export class SetupJobPositionComponent {
 
     const id = Number(candidate);
     return Number.isFinite(id) && id > 0 ? id : null;
-  }
-
-  private openPermissionStep(): void {
-    this.currentStep = 2;
-    this.activeModuleIndex = 0;
-    this.moduleSearch = '';
-
-    if (!this.permissionModules.length && !this.isLoadingPermissions) {
-      this.loadPermissions();
-      return;
-    }
-
-    // Master list already loaded (e.g. user went back then forward) — re-bind by ID.
-    this.syncSelectedPermissionsWithCatalog();
-  }
-
-  backToDetails(): void {
-    this.currentStep = 1;
   }
 
   // ─── Permissions load / normalize ──────────────────────────────────
@@ -281,10 +219,10 @@ export class SetupJobPositionComponent {
       next: (res: any) => {
         const job = res?.data ?? res;
         this.jobTitle = job?.name || '';
+        this.assignedPeople = this.extractAssignedPeople(job);
         this.selectedPermissionIds = this.extractPermissionIdsFromJob(job);
         this.permissionsTouched = false;
 
-        // If the user already opened step 2 (or master list is cached), bind now.
         if (this.permissionModules.length) {
           this.syncSelectedPermissionsWithCatalog();
         }
@@ -475,23 +413,138 @@ export class SetupJobPositionComponent {
     this.toggleSelectAllForActiveModule(checked);
   }
 
+  permissionForAction(module: JobPermissionModule, action: string): JobPermissionItem | null {
+    const target = action.toLowerCase();
+    return (
+      module.permissions.find((perm) => this.permissionActionKey(perm.name) === target) ?? null
+    );
+  }
+
+  permissionLabel(name: string): string {
+    const key = this.permissionActionKey(name);
+    if (key === 'see submissions') {
+      return 'See submissions';
+    }
+    if (key === 'assign') {
+      return 'Assign';
+    }
+    return name;
+  }
+
+  extraPermissions(module: JobPermissionModule): JobPermissionItem[] {
+    const standard = new Set(this.matrixColumns.map((column) => column.toLowerCase()));
+    return module.permissions.filter(
+      (perm) => !standard.has(this.permissionActionKey(perm.name)),
+    );
+  }
+
+  moduleSubtitle(name: string): string {
+    const key = name.trim().toLowerCase();
+    const subtitles: Record<string, string> = {
+      users: 'People and their accounts',
+      'job positions': 'Positions and their permissions',
+      'job position': 'Positions and their permissions',
+      locations: 'Sites and areas',
+      location: 'Sites and areas',
+      vendors: 'Suppliers and contacts',
+      vendor: 'Suppliers and contacts',
+      'form templates': 'Forms in Data Inputs',
+      'form template': 'Forms in Data Inputs',
+    };
+    return subtitles[key] ?? '';
+  }
+
+  isColumnFullySelected(action: string): boolean {
+    const permissions = this.columnPermissions(action);
+    return (
+      permissions.length > 0 &&
+      permissions.every((perm) => this.selectedPermissionIds.includes(perm.id))
+    );
+  }
+
+  isColumnPartiallySelected(action: string): boolean {
+    const permissions = this.columnPermissions(action);
+    if (!permissions.length) {
+      return false;
+    }
+    const selected = permissions.filter((perm) =>
+      this.selectedPermissionIds.includes(perm.id),
+    ).length;
+    return selected > 0 && selected < permissions.length;
+  }
+
+  onColumnToggle(action: string, event: Event): void {
+    const checked = (event.target as HTMLInputElement).checked;
+    for (const perm of this.columnPermissions(action)) {
+      this.togglePermission(perm.id, checked);
+    }
+  }
+
+  private columnPermissions(action: string): JobPermissionItem[] {
+    return this.permissionModules.flatMap((module) => {
+      const perm = this.permissionForAction(module, action);
+      return perm ? [perm] : [];
+    });
+  }
+
+  private permissionActionKey(name: string): string {
+    const normalized = name.trim().toLowerCase().replace(/[_-]+/g, ' ');
+    if (normalized.includes('submission')) {
+      return 'see submissions';
+    }
+    if (/^(view|read|see)\b/.test(normalized)) {
+      return 'view';
+    }
+    if (/^(create|add)\b/.test(normalized)) {
+      return 'create';
+    }
+    if (/^(edit|update)\b/.test(normalized)) {
+      return 'edit';
+    }
+    if (/^(delete|remove)\b/.test(normalized)) {
+      return 'delete';
+    }
+    if (/^assign\b/.test(normalized)) {
+      return 'assign';
+    }
+    return normalized;
+  }
+
+  private extractAssignedPeople(job: any): string[] {
+    const raw =
+      job?.users ?? job?.employees ?? job?.assignedUsers ?? job?.people ?? job?.members;
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+
+    return raw
+      .map((item: any) => {
+        if (typeof item === 'string') {
+          return item.trim();
+        }
+        const name =
+          item?.name ??
+          item?.fullName ??
+          item?.full_name ??
+          [item?.firstName ?? item?.first_name, item?.lastName ?? item?.last_name]
+            .filter(Boolean)
+            .join(' ');
+        return String(name || '').trim();
+      })
+      .filter((name: string) => !!name);
+  }
+
   moduleSelectedCount(module: JobPermissionModule): number {
     return module.permissions.filter((p) =>
       this.selectedPermissionIds.includes(p.id),
     ).length;
   }
 
-  // ─── Step 2: Save permissions ──────────────────────────────────────
+  // ─── Save name + permissions ───────────────────────────────────────
 
   savePermissions(): void {
-    if (!this.selectedJobId) {
-      this.toastr.error('Job Position ID is missing. Please go back and try again.');
-      return;
-    }
-
     if (!this.jobTitle.trim()) {
       this.toastr.error('Job title is required');
-      this.currentStep = 1;
       return;
     }
 
@@ -501,7 +554,60 @@ export class SetupJobPositionComponent {
       return;
     }
 
-    if (this.isSavingPermissions) {
+    if (this.isSavingPermissions || this.isLoadingPermissions) {
+      return;
+    }
+
+    if (this.selectedJobId) {
+      this.persistJob();
+      return;
+    }
+
+    this.createJobThenPersist();
+  }
+
+  /**
+   * Create still posts the job first (permissions are stored on update),
+   * then writes the selected permissions with the same update payload.
+   * If update fails, the created id is kept so a retry does not duplicate the job.
+   */
+  private createJobThenPersist(): void {
+    this.isSavingPermissions = true;
+    this.isLoading = true;
+
+    const payload = {
+      name: this.jobTitle.trim(),
+      permissionIds: [] as number[],
+    };
+
+    this.tenantJobPosition.createJobPosition(payload).subscribe({
+      next: (res: any) => {
+        const createdId = this.extractCreatedId(res);
+
+        if (!createdId) {
+          this.isSavingPermissions = false;
+          this.isLoading = false;
+          this.toastr.error('Job created but ID was not returned. Please edit it from the list.');
+          this.redirectToListing();
+          return;
+        }
+
+        this.selectedJobId = createdId;
+        this.persistJob();
+      },
+      error: (err) => {
+        this.isSavingPermissions = false;
+        this.isLoading = false;
+        this.toastr.error(err?.error?.message || 'Failed to create Job Position');
+      },
+    });
+  }
+
+  private persistJob(): void {
+    if (!this.selectedJobId) {
+      this.isSavingPermissions = false;
+      this.isLoading = false;
+      this.toastr.error('Job Position ID is missing. Please try again.');
       return;
     }
 
@@ -520,7 +626,7 @@ export class SetupJobPositionComponent {
         this.toastr.success(
           this.isEditMode
             ? 'Job Position permissions updated successfully'
-            : 'Permissions saved successfully',
+            : 'Job Position created successfully',
         );
         this.redirectToListing();
       },
