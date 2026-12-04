@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, HostListener, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TenantJobPositionService } from '../../../../../services/tenant-job-position.service';
 import { ToastrService } from 'ngx-toastr';
@@ -52,7 +52,25 @@ export class SetupJobPositionListingComponent {
 
   bulkSelection = new BulkSelectionState();
   deleting = false;
+  showDeleteConfirmModal = false;
   showBulkDeleteConfirmModal = false;
+  private pendingDeleteId: number | null = null;
+  private pendingDeleteName = '';
+
+  /** Display-only row menu. Does not change list data. */
+  openMenuId: number | null = null;
+  menuTop = 0;
+  menuLeft = 0;
+
+  /** Client-side label filter over the current page. Name search still uses the API. */
+  departmentFilter = '';
+  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  get deleteConfirmDescription(): string {
+    const name = this.pendingDeleteName.trim();
+    const label = name ? `"${name}"` : 'this job position';
+    return `Are you sure you want to delete ${label}? This action cannot be undone.`;
+  }
 
   get bulkDeleteConfirmDescription(): string {
     const count = this.bulkSelection.count();
@@ -310,10 +328,34 @@ export class SetupJobPositionListingComponent {
 //   });
 // }
 
-deleteJob(id: number) {
+  openDeleteConfirm(job: any): void {
+    const id = Number(job?.id);
+    if (!Number.isFinite(id) || id <= 0) {
+      return;
+    }
 
-  const confirmDelete = confirm('Are you sure you want to delete this job position?');
-  if (!confirmDelete) return;
+    this.pendingDeleteId = id;
+    this.pendingDeleteName = String(job?.name || '').trim();
+    this.openMenuId = null;
+    this.showDeleteConfirmModal = true;
+  }
+
+  closeDeleteConfirmModal(): void {
+    this.showDeleteConfirmModal = false;
+    this.pendingDeleteId = null;
+    this.pendingDeleteName = '';
+  }
+
+  onConfirmDelete(): void {
+    const id = this.pendingDeleteId;
+    this.closeDeleteConfirmModal();
+    if (!id) {
+      return;
+    }
+    this.deleteJob(id);
+  }
+
+deleteJob(id: number) {
 
   this.deleting = true;
 
@@ -368,7 +410,7 @@ deleteJob(id: number) {
   }
 
   selectableJobPositionIds(): number[] {
-    return toNumericIds(this.jobPositions.map((job) => job?.id));
+    return toNumericIds(this.visibleJobPositions().map((job) => job?.id));
   }
 
   isAllSelected(): boolean {
@@ -462,7 +504,121 @@ nextPage(): void {
   }
 }
 
- onFilterSearch(filters: any): void {
+  @HostListener('document:click')
+  closeRowMenu(): void {
+    this.openMenuId = null;
+  }
+
+  toggleRowMenu(jobId: number, event: Event): void {
+    event.stopPropagation();
+    if (this.openMenuId === jobId) {
+      this.openMenuId = null;
+      return;
+    }
+
+    const target = event.currentTarget as HTMLElement | null;
+    const rect = target?.getBoundingClientRect();
+    this.menuTop = (rect?.bottom ?? 0) + 6;
+    this.menuLeft = rect?.right ?? 0;
+    this.openMenuId = jobId;
+  }
+
+  onListingSearch(event: Event): void {
+    const value = (event.target as HTMLInputElement).value;
+    if (this.searchTimer) {
+      clearTimeout(this.searchTimer);
+    }
+    this.searchTimer = setTimeout(() => {
+      this.onFilterSearch({ name: value.trim() });
+    }, 300);
+  }
+
+  departmentOptions(): string[] {
+    const names = new Set<string>();
+    for (const job of this.jobPositions) {
+      const label = this.departmentLabel(job);
+      if (label) {
+        names.add(label);
+      }
+    }
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }
+
+  onDepartmentFilter(event: Event): void {
+    this.departmentFilter = (event.target as HTMLSelectElement).value;
+    this.openMenuId = null;
+  }
+
+  visibleJobPositions(): any[] {
+    if (!this.departmentFilter) {
+      return this.jobPositions;
+    }
+    return this.jobPositions.filter(
+      (job) => this.departmentLabel(job) === this.departmentFilter,
+    );
+  }
+
+  departmentLabel(job: any): string {
+    const raw =
+      job?.department?.name ??
+      job?.department_name ??
+      job?.departmentName ??
+      job?.department ??
+      '';
+    if (raw && typeof raw === 'object') {
+      return String(raw.name ?? raw.label ?? '').trim();
+    }
+    return String(raw || '').trim();
+  }
+
+  peopleCount(job: any): number | null {
+    const numeric =
+      job?.people_count ?? job?.peopleCount ?? job?.users_count ?? job?.usersCount;
+    if (typeof numeric === 'number' && Number.isFinite(numeric)) {
+      return numeric;
+    }
+    const list =
+      job?.users ?? job?.employees ?? job?.assignedUsers ?? job?.people ?? job?.members;
+    return Array.isArray(list) ? list.length : null;
+  }
+
+  peopleLabel(job: any): string {
+    const count = this.peopleCount(job);
+    if (count == null) {
+      return '—';
+    }
+    return count === 1 ? '1 person' : `${count} people`;
+  }
+
+  formsAssignedCount(job: any): number | null {
+    const raw =
+      job?.forms_assigned_count ??
+      job?.formsAssignedCount ??
+      job?.forms_count ??
+      job?.formsCount ??
+      job?.assigned_forms_count ??
+      job?.forms_assigned ??
+      job?.formsAssigned ??
+      job?.forms;
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+      return raw;
+    }
+    if (Array.isArray(raw)) {
+      return raw.length;
+    }
+    return null;
+  }
+
+  formsAssignedLabel(job: any): string {
+    const count = this.formsAssignedCount(job);
+    if (count == null || count === 0) {
+      return 'None';
+    }
+    return count === 1 ? '1 form' : `${count} forms`;
+  }
+
+  onFilterSearch(filters: any): void {
+    this.departmentFilter = '';
     this.filters = filters;
     this.bulkSelection.clear();
     this.page = 1;
