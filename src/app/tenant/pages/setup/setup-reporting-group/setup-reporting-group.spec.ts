@@ -1,0 +1,150 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { ReportingGroup } from '../../../../interfaces/reporting-group';
+import { ReportingGroupService } from '../../../../services/reporting-group.service';
+import { TenantItemService } from '../../../../services/tenant-item.service';
+import { TenantPermissionService } from '../../../../services/tenant-permission.service';
+import { FormStorageService } from '../../../forms/services/form-storage.service';
+import { ToastrService } from 'ngx-toastr';
+import { SetupReportingGroup } from './setup-reporting-group';
+
+describe('SetupReportingGroup listing actions', () => {
+  function create() {
+    const groups = signal<ReportingGroup[]>([
+      {
+        id: '1',
+        name: 'Dairy',
+        createdAt: '',
+        updatedAt: '',
+        categories: [
+          {
+            id: 'c1',
+            name: 'Milk',
+            items: [
+              { id: 10, name: 'Whole milk' },
+              { id: 11, name: 'Skim milk' },
+            ],
+          },
+        ],
+      },
+      {
+        id: '2',
+        name: 'Produce',
+        createdAt: '',
+        updatedAt: '',
+        categories: [],
+      },
+    ]);
+
+    const service = {
+      groups: groups.asReadonly(),
+      loadGroups: jasmine.createSpy('loadGroups').and.returnValue(of(null)),
+      createGroup: jasmine.createSpy('createGroup').and.returnValue(of({})),
+      updateGroup: jasmine.createSpy('updateGroup').and.returnValue(of({})),
+      deleteGroup: jasmine.createSpy('deleteGroup').and.returnValue(of({})),
+      addCategory: jasmine.createSpy('addCategory').and.returnValue(of({})),
+      updateCategory: jasmine.createSpy('updateCategory').and.returnValue(of({})),
+      deleteCategory: jasmine.createSpy('deleteCategory').and.returnValue(of({})),
+      removeItemsFromCategory: jasmine.createSpy('removeItemsFromCategory').and.returnValue(of({})),
+    };
+    const toastr = {
+      success: jasmine.createSpy('success'),
+      error: jasmine.createSpy('error'),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ReportingGroupService, useValue: service },
+        { provide: TenantItemService, useValue: { getItems: () => of({ data: [] }) } },
+        { provide: FormStorageService, useValue: { loadForm: () => of(null) } },
+        { provide: ToastrService, useValue: toastr },
+        { provide: TenantPermissionService, useValue: { hasPermissionName: () => true } },
+      ],
+    });
+
+    const component = TestBed.runInInjectionContext(() => new SetupReportingGroup());
+    return { component, service, toastr, groups };
+  }
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('filters the listing by group name without calling the API again', () => {
+    const { component, service } = create();
+
+    component.groupSearch.set('prod');
+
+    expect(component.visibleGroups().map((group) => group.name)).toEqual(['Produce']);
+    expect(service.loadGroups).not.toHaveBeenCalled();
+  });
+
+  it('counts assigned items and labels an empty count as None', () => {
+    const { component, groups } = create();
+    const dairy = groups()[0];
+
+    expect(component.groupItemCount(dairy)).toBe(2);
+    expect(component.countLabel(2, 'item', 'items')).toBe('2 items');
+    expect(component.countLabel(0, 'vendor', 'vendors')).toBe('None');
+    expect(component.vendorLabel(dairy)).toBe('None');
+  });
+
+  it('creates a group from the inline name and rejects a blank name', () => {
+    const { component, service, toastr } = create();
+
+    component.openCreateGroup();
+    component.modalName.set('   ');
+    component.saveModal();
+
+    expect(service.createGroup).not.toHaveBeenCalled();
+    expect(toastr.error).toHaveBeenCalled();
+
+    component.modalName.set('Seafood');
+    component.saveModal();
+
+    expect(service.createGroup).toHaveBeenCalledWith('Seafood');
+  });
+
+  it('edits a group through the existing update call', () => {
+    const { component, service, groups } = create();
+
+    component.openEditGroup(groups()[0]);
+    expect(component.modalMode()).toBe('edit-group');
+    expect(component.modalName()).toBe('Dairy');
+
+    component.modalName.set('Dairy goods');
+    component.saveModal();
+
+    expect(service.updateGroup).toHaveBeenCalledWith('1', 'Dairy goods');
+  });
+
+  it('adds a sub-group through the existing category create call', () => {
+    const { component, service, groups } = create();
+
+    component.openAddCategory(groups()[0]);
+    expect(component.isGroupExpanded('1')).toBeTrue();
+    expect(component.modalMode()).toBe('add-category');
+
+    component.modalName.set('Oatmilk');
+    component.saveModal();
+
+    expect(service.addCategory).toHaveBeenCalledWith('1', 'Oatmilk');
+  });
+
+  it('deletes a group only after confirmation and leaves it in place on cancel', () => {
+    const { component, service, groups } = create();
+    const group = groups()[1];
+
+    component.confirmDeleteGroup(group);
+    expect(component.showDeleteConfirm()).toBeTrue();
+    expect(service.deleteGroup).not.toHaveBeenCalled();
+
+    component.closeDeleteConfirm();
+    expect(component.showDeleteConfirm()).toBeFalse();
+    expect(service.deleteGroup).not.toHaveBeenCalled();
+
+    component.confirmDeleteGroup(group);
+    component.onConfirmDelete();
+
+    expect(service.deleteGroup).toHaveBeenCalledWith('2');
+  });
+});

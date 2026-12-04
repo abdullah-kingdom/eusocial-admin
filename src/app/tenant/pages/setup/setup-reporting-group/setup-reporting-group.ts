@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   OnInit,
   computed,
   inject,
@@ -78,6 +79,26 @@ export class SetupReportingGroup implements OnInit {
   private pendingDelete: PendingDelete | null = null;
 
   readonly hasGroups = computed(() => this.groups().length > 0);
+  readonly groupSearch = signal('');
+  readonly openMenuKey = signal<string | null>(null);
+  readonly menuContext = signal<{ group: ReportingGroup; category: ReportingGroupCategory | null } | null>(null);
+  readonly menuPosition = signal<{ top: number; left: number } | null>(null);
+  private menuTrigger: HTMLElement | null = null;
+  private menuListening = false;
+  private readonly onViewportChange = (): void => this.repositionOpenMenu();
+
+  readonly visibleGroups = computed(() => {
+    const query = this.groupSearch().trim().toLowerCase();
+    const groups = this.groups();
+    if (!query) {
+      return groups;
+    }
+    return groups.filter(
+      (group) =>
+        group.name.toLowerCase().includes(query) ||
+        group.categories.some((category) => category.name.toLowerCase().includes(query)),
+    );
+  });
 
   readonly filteredCatalogItems = computed(() => {
     const query = this.catalogSearch().trim().toLowerCase();
@@ -106,8 +127,143 @@ export class SetupReportingGroup implements OnInit {
   });
 
   ngOnInit(): void {
+    this.destroyRef.onDestroy(() => this.detachMenuListeners());
     this.loadReportingGroups();
     this.loadCatalogItems();
+  }
+
+  @HostListener('document:click')
+  closeRowMenu(): void {
+    this.openMenuKey.set(null);
+    this.menuContext.set(null);
+    this.menuPosition.set(null);
+    this.menuTrigger = null;
+    this.detachMenuListeners();
+  }
+
+  toggleRowMenu(
+    key: string,
+    group: ReportingGroup,
+    category: ReportingGroupCategory | null,
+    event: Event,
+  ): void {
+    event.stopPropagation();
+    if (this.openMenuKey() === key) {
+      this.closeRowMenu();
+      return;
+    }
+
+    const trigger = event.currentTarget as HTMLElement;
+    this.menuTrigger = trigger;
+    this.menuContext.set({ group, category });
+    this.menuPosition.set(this.placeMenu(trigger, 140, 176));
+    this.openMenuKey.set(key);
+    this.attachMenuListeners();
+    setTimeout(() => this.repositionOpenMenu());
+  }
+
+  private repositionOpenMenu(): void {
+    const trigger = this.menuTrigger;
+    if (!this.openMenuKey() || !trigger) {
+      return;
+    }
+    const menu = document.querySelector('[data-reporting-row-menu]') as HTMLElement | null;
+    const height = menu?.offsetHeight || 140;
+    const width = menu?.offsetWidth || 176;
+    this.menuPosition.set(this.placeMenu(trigger, height, width));
+  }
+
+  private placeMenu(
+    trigger: HTMLElement,
+    height: number,
+    width: number,
+  ): { top: number; left: number } {
+    const rect = trigger.getBoundingClientRect();
+    const margin = 8;
+    const gap = 6;
+    let top = rect.bottom + gap;
+    const above = rect.top - gap - height;
+    if (top + height > window.innerHeight - margin && above >= margin) {
+      top = above;
+    }
+    top = Math.max(margin, Math.min(top, window.innerHeight - margin - height));
+    let left = rect.right - width;
+    left = Math.max(margin, Math.min(left, window.innerWidth - margin - width));
+    return { top, left };
+  }
+
+  private attachMenuListeners(): void {
+    if (this.menuListening) {
+      return;
+    }
+    document.addEventListener('scroll', this.onViewportChange, true);
+    window.addEventListener('resize', this.onViewportChange);
+    this.menuListening = true;
+  }
+
+  private detachMenuListeners(): void {
+    if (!this.menuListening) {
+      return;
+    }
+    document.removeEventListener('scroll', this.onViewportChange, true);
+    window.removeEventListener('resize', this.onViewportChange);
+    this.menuListening = false;
+  }
+
+  groupItemCount(group: ReportingGroup): number {
+    return group.categories.reduce((total, category) => total + category.items.length, 0);
+  }
+
+  countLabel(count: number, singular: string, plural: string): string {
+    if (count <= 0) {
+      return 'None';
+    }
+    return count === 1 ? `1 ${singular}` : `${count} ${plural}`;
+  }
+
+  vendorCount(source: object): number | null {
+    const record = source as Record<string, unknown>;
+    for (const key of ['vendors', 'vendorCount', 'vendors_count', 'vendor_count']) {
+      const value = record[key];
+      if (typeof value === 'number' && Number.isFinite(value)) {
+        return value;
+      }
+      if (Array.isArray(value)) {
+        return value.length;
+      }
+    }
+    return null;
+  }
+
+  vendorLabel(source: object): string {
+    const count = this.vendorCount(source);
+    return this.countLabel(count ?? 0, 'vendor', 'vendors');
+  }
+
+  isCreatingGroup(): boolean {
+    return this.modalMode() === 'create-group';
+  }
+
+  isEditingGroup(groupId: string): boolean {
+    return this.modalMode() === 'edit-group' && this.activeGroupId() === groupId;
+  }
+
+  isAddingCategory(groupId: string): boolean {
+    return this.modalMode() === 'add-category' && this.activeGroupId() === groupId;
+  }
+
+  isEditingCategory(categoryId: string): boolean {
+    return this.modalMode() === 'edit-category' && this.activeCategoryId() === categoryId;
+  }
+
+  onInlineNameKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      this.saveModal();
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      this.closeModal();
+    }
   }
 
   isGroupExpanded(groupId: string): boolean {
