@@ -5,6 +5,16 @@
   }
 
   <app-confirm-modal
+    [isOpen]="showDeleteConfirmModal"
+    title="Delete position"
+    [description]="deleteConfirmDescription"
+    confirmText="Delete"
+    cancelText="Cancel"
+    (confirmed)="onConfirmDelete()"
+    (closed)="closeDeleteConfirmModal()"
+  ></app-confirm-modal>
+
+  <app-confirm-modal
     [isOpen]="showBulkDeleteConfirmModal"
     title="Delete Job Positions"
     [description]="bulkDeleteConfirmDescription"
@@ -331,7 +341,7 @@
                         <button
                           type="button"
                           class="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-[#F04438] hover:bg-[#FEF3F2]"
-                          (click)="deleteJob(job.id)"
+                          (click)="openDeleteConfirm(job)"
                         >
                           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-12" />

@@ -52,7 +52,10 @@ export class SetupJobPositionListingComponent {
 
   bulkSelection = new BulkSelectionState();
   deleting = false;
+  showDeleteConfirmModal = false;
   showBulkDeleteConfirmModal = false;
+  private pendingDeleteId: number | null = null;
+  private pendingDeleteName = '';
 
   /** Display-only row menu. Does not change list data. */
   openMenuId: number | null = null;
@@ -62,6 +65,12 @@ export class SetupJobPositionListingComponent {
   /** Client-side label filter over the current page. Name search still uses the API. */
   departmentFilter = '';
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  get deleteConfirmDescription(): string {
+    const name = this.pendingDeleteName.trim();
+    const label = name ? `"${name}"` : 'this job position';
+    return `Are you sure you want to delete ${label}? This action cannot be undone.`;
+  }
 
   get bulkDeleteConfirmDescription(): string {
     const count = this.bulkSelection.count();
@@ -319,10 +328,34 @@ export class SetupJobPositionListingComponent {
 //   });
 // }
 
-deleteJob(id: number) {
+  openDeleteConfirm(job: any): void {
+    const id = Number(job?.id);
+    if (!Number.isFinite(id) || id <= 0) {
+      return;
+    }
 
-  const confirmDelete = confirm('Are you sure you want to delete this job position?');
-  if (!confirmDelete) return;
+    this.pendingDeleteId = id;
+    this.pendingDeleteName = String(job?.name || '').trim();
+    this.openMenuId = null;
+    this.showDeleteConfirmModal = true;
+  }
+
+  closeDeleteConfirmModal(): void {
+    this.showDeleteConfirmModal = false;
+    this.pendingDeleteId = null;
+    this.pendingDeleteName = '';
+  }
+
+  onConfirmDelete(): void {
+    const id = this.pendingDeleteId;
+    this.closeDeleteConfirmModal();
+    if (!id) {
+      return;
+    }
+    this.deleteJob(id);
+  }
+
+deleteJob(id: number) {
 
   this.deleting = true;
 
