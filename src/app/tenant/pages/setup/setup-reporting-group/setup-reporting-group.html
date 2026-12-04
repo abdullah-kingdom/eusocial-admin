@@ -17,7 +17,7 @@
     @if (hasGroups() && canCreate) {
       <button
         type="button"
-        class="inline-flex items-center justify-center gap-1.5 self-start rounded-lg bg-[#FF9015] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#e57f0f] sm:self-auto"
+        class="inline-flex items-center justify-center gap-1.5 self-start rounded-lg bg-[#FF9015] px-4 py-2.5 text-sm font-semibold shadow-sm transition hover:bg-[#FF9015] sm:self-auto text-[#000000]"
         (click)="openCreateGroup()"
       >
         <span aria-hidden="true" class="text-base leading-none">+</span>
@@ -55,7 +55,7 @@
           />
           <button
             type="button"
-            class="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#FF9015] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#e57f0f] disabled:opacity-50"
+            class="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#FF9015] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#FF9015] disabled:opacity-50"
             [disabled]="modalSaving()"
             (click)="modalMode.set('create-group'); saveModal()"
           >
@@ -66,7 +66,7 @@
     </div>
   } @else {
     <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-      <p class="m-0 text-sm text-[#6B7280]">
+      <p class="m-0 text-sm text-[#000000] font-medium">
         {{ groups().length }} {{ groups().length === 1 ? 'group' : 'groups' }}
       </p>
       <label class="relative block w-full sm:max-w-xs">
@@ -78,7 +78,7 @@
         </span>
         <input
           type="search"
-          class="w-full rounded-lg border border-[#E5E7EB] bg-white py-2 pl-9 pr-3 text-sm text-[#161616] outline-none placeholder:text-[#9CA3AF] focus:border-[#FF9015]"
+          class="w-full rounded-lg border border-[#BDBDBD] bg-white py-2 pl-9 pr-3 text-sm text-[#5E5E5E] outline-none placeholder:text-[#9CA3AF] focus:border-[#FF9015]"
           [ngModel]="groupSearch()"
           (ngModelChange)="groupSearch.set($event)"
           placeholder="Search groups"
@@ -90,7 +90,7 @@
       <div class="overflow-x-auto">
         <table class="w-full min-w-[720px] border-collapse text-left">
           <thead>
-            <tr class="border-b border-[#E5E7EB] text-xs font-medium text-[#9CA3AF]">
+            <tr class="border-b border-[#E5E7EB] text-xs font-medium text-[#5E5E5E]">
               <th class="px-4 py-3 font-medium">Group</th>
               <th class="w-36 px-4 py-3 font-medium">Vendors</th>
               <th class="w-32 px-4 py-3 font-medium">Items</th>
@@ -128,20 +128,22 @@
 
                         }
                       </span>
-                      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <g clip-path="url(#clip0_59086_110)">
-                        <path d="M4.375 4.37467H4.38083M1.75 6.99967V2.33301H6.41667L12.25 8.16634L7.58333 12.833L1.75 6.99967Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+                      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="28" height="28" rx="8" fill="#F4F4F4"/>
+                        <g clip-path="url(#clip0_59086_407)">
+                        <path d="M11.375 11.3747H11.3808M8.75 13.9997V9.33301H13.4167L19.25 15.1663L14.5833 19.833L8.75 13.9997Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
                         </g>
                         <defs>
-                        <clipPath id="clip0_59086_110">
-                        <rect width="14" height="14" fill="white"/>
+                        <clipPath id="clip0_59086_407">
+                        <rect width="14" height="14" fill="white" transform="translate(7 7)"/>
                         </clipPath>
                         </defs>
                       </svg>
 
+
                       <span class="truncate text-sm font-semibold text-[#161616]">{{ group.name }}</span>
                       @if (group.categories.length) {
-                        <span class="shrink-0 rounded-full bg-[#F3F4F6] px-2 py-0.5 text-[11px] font-medium text-[#6B7280]">
+                        <span class="shrink-0 border border-[#E0E0E0] rounded-full bg-[#F3F4F6] px-3 py-2 text-[11px] font-medium text-[#3D3D3D]">
                           {{ group.categories.length }} {{ group.categories.length === 1 ? 'sub-group' : 'sub-groups' }}
                         </span>
                       }
@@ -280,7 +282,7 @@
     <div class="flex items-center gap-2">
       <button
         type="button"
-        class="rounded-lg bg-[#FF9015] px-4 py-2 text-sm font-semibold text-white hover:bg-[#e57f0f] disabled:opacity-50"
+        class="rounded-lg text-[#000000] bg-[#FF9015] px-3 py-3 text-sm font-semibold hover:bg-[#FF9015] disabled:opacity-50"
         [disabled]="modalSaving()"
         (click)="saveModal()"
       >
@@ -288,7 +290,7 @@
       </button>
       <button
         type="button"
-        class="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+        class="rounded-lg border border-[#BDBDBD] bg-white px-3 py-3 text-sm font-medium text-[#000000] hover:bg-[#F9FAFB]"
         (click)="closeModal()"
       >
         Cancel
@@ -307,9 +309,9 @@
 <ng-template #countCell let-count="count" let-singular="singular" let-plural="plural">
   @if (count > 0) {
     <span class="font-semibold text-[#161616]">{{ count }}</span>
-    <span class="text-[#6B7280]"> {{ count === 1 ? singular : plural }}</span>
+    <span class="text-[#161616] font-medium"> {{ count === 1 ? singular : plural }}</span>
   } @else {
-    <span class="text-[#9CA3AF]">None</span>
+    <span class="text-[#161616] font-medium">None</span>
   }
 </ng-template>
 
@@ -411,7 +413,7 @@
         <button type="button" class="rounded border border-[#C6C6C6] px-4 py-2 font-ibm text-sm font-medium text-[#525252] hover:bg-gray-50" (click)="closeModal()">Cancel</button>
         <button
           type="button"
-          class="rounded bg-[#FF9015] px-4 py-2 font-ibm text-sm font-medium text-white hover:bg-[#e57f0f] disabled:opacity-50"
+          class="rounded bg-[#FF9015] px-4 py-2 font-ibm text-sm font-medium text-white hover:bg-[#FF9015] disabled:opacity-50"
           [disabled]="modalSaving()"
           (click)="saveAssignedItems()"
         >
