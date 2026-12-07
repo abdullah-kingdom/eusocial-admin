@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
+  HostListener,
   computed,
   effect,
   inject,
@@ -36,6 +38,7 @@ import { BulkSelectionState, toNumericIds } from './bulk-selection.state';
 })
 export class DynamicListingComponent {
   private readonly locationCache = inject(LocationCacheService);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly getRecordTrackId = getRecordTrackId;
   readonly getListingBadgeClass = getListingBadgeClass;
@@ -123,7 +126,19 @@ export class DynamicListingComponent {
 
   readonly hasRecords = computed(() => this.records().length > 0);
 
+  /**
+   * Row actions three-dot menu (same pattern as Setup Job Position /
+   * Reporting Group listings). Fixed-positioned so it is never clipped by
+   * the table's overflow container and repositions on scroll/resize.
+   */
+  readonly openMenuRecord = signal<Record<string, unknown> | null>(null);
+  readonly menuPosition = signal<{ top: number; left: number } | null>(null);
+  private menuTrigger: HTMLElement | null = null;
+  private menuListening = false;
+  private readonly onViewportChange = (): void => this.repositionOpenMenu();
+
   constructor() {
+    this.destroyRef.onDestroy(() => this.detachMenuListeners());
     effect(() => {
       this.initializeColumns(this.fields());
     });
@@ -239,6 +254,83 @@ export class DynamicListingComponent {
 
   onDelete(record: Record<string, unknown>): void {
     this.deleteRecord.emit(record);
+  }
+
+  isMenuOpen(record: Record<string, unknown>): boolean {
+    return this.openMenuRecord() === record;
+  }
+
+  @HostListener('document:click')
+  closeRowMenu(): void {
+    this.openMenuRecord.set(null);
+    this.menuPosition.set(null);
+    this.menuTrigger = null;
+    this.detachMenuListeners();
+  }
+
+  toggleRowMenu(record: Record<string, unknown>, event: Event): void {
+    event.stopPropagation();
+    if (this.openMenuRecord() === record) {
+      this.closeRowMenu();
+      return;
+    }
+
+    const trigger = event.currentTarget as HTMLElement | null;
+    this.menuTrigger = trigger;
+    this.menuPosition.set(this.placeMenu(trigger, 96, 192));
+    this.openMenuRecord.set(record);
+    this.attachMenuListeners();
+    setTimeout(() => this.repositionOpenMenu());
+  }
+
+  private repositionOpenMenu(): void {
+    const trigger = this.menuTrigger;
+    if (!this.openMenuRecord() || !trigger) {
+      return;
+    }
+    const menu = document.querySelector(
+      '[data-dynamic-listing-row-menu]',
+    ) as HTMLElement | null;
+    const height = menu?.offsetHeight || 96;
+    const width = menu?.offsetWidth || 192;
+    this.menuPosition.set(this.placeMenu(trigger, height, width));
+  }
+
+  private placeMenu(
+    trigger: HTMLElement | null,
+    height: number,
+    width: number,
+  ): { top: number; left: number } {
+    const rect = trigger?.getBoundingClientRect();
+    const margin = 8;
+    const gap = 6;
+    let top = (rect?.bottom ?? 0) + gap;
+    const above = (rect?.top ?? 0) - gap - height;
+    if (top + height > window.innerHeight - margin && above >= margin) {
+      top = above;
+    }
+    top = Math.max(margin, Math.min(top, window.innerHeight - margin - height));
+    let left = (rect?.right ?? width + margin) - width;
+    left = Math.max(margin, Math.min(left, window.innerWidth - margin - width));
+    return { top, left };
+  }
+
+  private attachMenuListeners(): void {
+    if (this.menuListening) {
+      return;
+    }
+    document.addEventListener('scroll', this.onViewportChange, true);
+    window.addEventListener('resize', this.onViewportChange);
+    this.menuListening = true;
+  }
+
+  private detachMenuListeners(): void {
+    if (!this.menuListening) {
+      return;
+    }
+    document.removeEventListener('scroll', this.onViewportChange, true);
+    window.removeEventListener('resize', this.onViewportChange);
+    this.menuListening = false;
   }
 
   isSelectableRecord(record: Record<string, unknown>): boolean {

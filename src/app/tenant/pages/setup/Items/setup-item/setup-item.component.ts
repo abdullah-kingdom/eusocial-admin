@@ -26,6 +26,7 @@ import {
 } from '../../../../form-builder/utils/form-field-operations';
 import { applyBulkFieldDelete } from '../../../../form-builder/utils/bulk-field-delete.utils';
 import { FormBuilderTab } from '../../../../forms/components/form-builder-workspace/form-builder-workspace.component';
+import { SetupFormLayoutCanvasComponent } from '../../../../forms/components/setup-form-layout-canvas/setup-form-layout-canvas.component';
 import { DynamicFormComponent } from '../../../../../shared/dynamic-form/dynamic-form.component';
 import { remapDynamicFormValuesByFieldId } from '../../../../../shared/dynamic-form/dynamic-form.builder';
 import {
@@ -75,6 +76,7 @@ export class SetupItemComponent {
   private readonly location = inject(Location);
 
   private readonly dynamicForm = viewChild(DynamicFormComponent);
+  private readonly canvasComponent = viewChild.required('canvasComponent', { read: SetupFormLayoutCanvasComponent });
 
   readonly loading = signal(false);
   /** True while create/update item API is in flight. */
@@ -88,6 +90,21 @@ export class SetupItemComponent {
   readonly loadedRecord = signal<Record<string, unknown> | null>(null);
   /** Header Active control (visual only; does not change API payload). */
   readonly itemActive = signal(true);
+
+  /**
+   * Reporting Group selection for the Item. Stores the selected category ID
+   * (subgroup) or null. The full selection (group + category) is tracked in
+   * selectedReportingGroupOption.
+   */
+  readonly selectedReportingCategoryId = signal<string | null>(null);
+  readonly selectedReportingGroupOption = signal<{
+    groupId: string;
+    groupName: string;
+    categoryId: string | null;
+    categoryName: string | null;
+  } | null>(null);
+  readonly reportingGroupsLoading = signal(false);
+  readonly reportingGroupDropdownOpen = signal(false);
 
   readonly builderVisible = signal(false);
   readonly builderLoading = signal(false);
@@ -184,7 +201,7 @@ export class SetupItemComponent {
   });
   readonly pageTitle = computed(() => {
     if (!this.isEditMode()) {
-      return 'Add item';
+      return 'New item';
     }
     return this.entityHeaderIdentity()?.title || 'Edit item';
   });
@@ -207,6 +224,41 @@ export class SetupItemComponent {
     return `Delete ${count} selected ${noun}? This action cannot be undone.`;
   });
 
+  /**
+   * Stats for the "Form sections" heading.
+   * Counts sections, total fields, and max fields per row.
+   */
+  readonly formSectionsStats = computed(() => {
+    const sections = this.builderSections();
+    const sectionCount = sections.length;
+    let totalFields = 0;
+    let maxFieldsPerRow = 0;
+
+    for (const section of sections) {
+      for (const row of section.rows) {
+        const fieldCount = row.fields.length;
+        totalFields += fieldCount;
+        if (fieldCount > maxFieldsPerRow) {
+          maxFieldsPerRow = fieldCount;
+        }
+      }
+    }
+
+    return {
+      sectionCount,
+      totalFields,
+      maxFieldsPerRow,
+    };
+  });
+
+  /**
+   * Add a new section by delegating to the canvas component.
+   * This is called from the "Add Section" button above the canvas.
+   */
+  addNewSection(): void {
+    this.canvasComponent().addSection();
+  }
+
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.layoutChrome.setFormBuilderActive(false);
@@ -216,6 +268,7 @@ export class SetupItemComponent {
   ngOnInit(): void {
     this.itemId.set(this.route.snapshot.paramMap.get('id') || '');
     this.loadFormFields();
+    this.loadReportingGroups();
     this.syncBuilderWithBrowserHistory();
   }
 
@@ -247,6 +300,13 @@ export class SetupItemComponent {
     }
 
     const formValues = this.mapFormValuesToFieldIds(form.value);
+
+    // Include selected Reporting Group category (subgroup) in the payload
+    const categoryId = this.selectedReportingCategoryId();
+    if (categoryId) {
+      formValues['reporting_category_id'] = categoryId;
+    }
+
     const id = this.itemId();
 
     this.submitting.set(true);
@@ -770,6 +830,13 @@ export class SetupItemComponent {
           const item = { ...res.data };
 
           this.loadedRecord.set(item);
+
+          // Restore Reporting Group selection from the item's reporting_category_id
+          const categoryId = item['reporting_category_id'] as string | number | undefined;
+          if (categoryId) {
+            this.restoreReportingGroupSelection(String(categoryId));
+          }
+
           const patchData = this.buildItemPatchData(item, this.formFields());
 
           if (keepValuesForFieldIds) {
@@ -1026,6 +1093,132 @@ export class SetupItemComponent {
 
   onItemActiveChange(active: boolean): void {
     this.itemActive.set(active === true);
+  }
+
+  /**
+   * Load Reporting Groups from the service for the hierarchical dropdown.
+   * The service already has localStorage caching and reload logic.
+   */
+  private loadReportingGroups(): void {
+    this.reportingGroupsLoading.set(true);
+    this.reportingGroupService
+      .loadGroups()
+      .pipe(
+        finalize(() => this.reportingGroupsLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        error: () => {
+          // Service handles empty fallback; we just clear the selection if groups fail.
+          this.selectedReportingCategoryId.set(null);
+          this.selectedReportingGroupOption.set(null);
+        },
+      });
+  }
+
+  /**
+   * Computed list of Reporting Groups for the dropdown UI.
+   * Each group includes its nested categories (subgroups).
+   */
+  readonly reportingGroupsForDropdown = computed(() => {
+    return this.reportingGroupService.groups();
+  });
+
+  /**
+   * Select a Reporting Group or Category (subgroup) from the dropdown.
+   * Passing null clears the selection.
+   */
+  selectReportingGroup(
+    groupId: string | null,
+    categoryId: string | null,
+  ): void {
+    if (!groupId) {
+      this.selectedReportingCategoryId.set(null);
+      this.selectedReportingGroupOption.set(null);
+      return;
+    }
+
+    const group = this.reportingGroupService.getGroupById(groupId);
+    if (!group) {
+      return;
+    }
+
+    const category = categoryId
+      ? group.categories.find((c) => c.id === categoryId)
+      : null;
+
+    this.selectedReportingCategoryId.set(categoryId);
+    this.selectedReportingGroupOption.set({
+      groupId: group.id,
+      groupName: group.name,
+      categoryId: category?.id ?? null,
+      categoryName: category?.name ?? null,
+    });
+
+    this.reportingGroupDropdownOpen.set(false);
+  }
+
+  /** Toggle the dropdown open state. */
+  toggleReportingGroupDropdown(): void {
+    this.reportingGroupDropdownOpen.update((open) => !open);
+  }
+
+  /** Close the dropdown when clicking outside. */
+  @HostListener('document:click')
+  closeReportingGroupDropdown(): void {
+    this.reportingGroupDropdownOpen.set(false);
+  }
+
+  /**
+   * Get the display label for the currently selected Reporting Group / Category.
+   * Used in the dropdown trigger button.
+   */
+  readonly selectedReportingGroupLabel = computed(() => {
+    const selection = this.selectedReportingGroupOption();
+    if (!selection) {
+      return 'Choose a group';
+    }
+
+    if (selection.categoryName) {
+      return `${selection.groupName} / ${selection.categoryName}`;
+    }
+
+    return selection.groupName;
+  });
+
+  /**
+   * Computed groups that have at least one category (subgroup).
+   * Used to hide empty groups in the dropdown if desired.
+   */
+  readonly groupsWithCategories = computed(() => {
+    return this.reportingGroupService.groups().filter(
+      (group) => group.categories.length > 0,
+    );
+  });
+
+  /**
+   * Restore the Reporting Group selection from an existing item's
+   * reporting_category_id. Looks up the category across all groups and
+   * populates the dropdown state.
+   */
+  private restoreReportingGroupSelection(categoryId: string): void {
+    for (const group of this.reportingGroupService.groups()) {
+      const category = group.categories.find((c) => c.id === categoryId);
+      if (category) {
+        this.selectedReportingCategoryId.set(categoryId);
+        this.selectedReportingGroupOption.set({
+          groupId: group.id,
+          groupName: group.name,
+          categoryId: category.id,
+          categoryName: category.name,
+        });
+        return;
+      }
+    }
+
+    // Category not found in current groups (may have been deleted)
+    this.selectedReportingCategoryId.set(null);
+    this.selectedReportingGroupOption.set(null);
   }
 
 }
