@@ -26,6 +26,7 @@ import {
 } from '../../../../form-builder/utils/form-field-operations';
 import { applyBulkFieldDelete } from '../../../../form-builder/utils/bulk-field-delete.utils';
 import { FormBuilderTab } from '../../../../forms/components/form-builder-workspace/form-builder-workspace.component';
+import { SetupFormLayoutCanvasComponent } from '../../../../forms/components/setup-form-layout-canvas/setup-form-layout-canvas.component';
 import { DynamicFormComponent } from '../../../../../shared/dynamic-form/dynamic-form.component';
 import { remapDynamicFormValuesByFieldId } from '../../../../../shared/dynamic-form/dynamic-form.builder';
 import {
@@ -75,6 +76,7 @@ export class SetupItemComponent {
   private readonly location = inject(Location);
 
   private readonly dynamicForm = viewChild(DynamicFormComponent);
+  private readonly canvasComponent = viewChild.required('canvasComponent', { read: SetupFormLayoutCanvasComponent });
 
   readonly loading = signal(false);
   /** True while create/update item API is in flight. */
@@ -221,6 +223,41 @@ export class SetupItemComponent {
     const noun = count === 1 ? 'field' : 'fields';
     return `Delete ${count} selected ${noun}? This action cannot be undone.`;
   });
+
+  /**
+   * Stats for the "Form sections" heading.
+   * Counts sections, total fields, and max fields per row.
+   */
+  readonly formSectionsStats = computed(() => {
+    const sections = this.builderSections();
+    const sectionCount = sections.length;
+    let totalFields = 0;
+    let maxFieldsPerRow = 0;
+
+    for (const section of sections) {
+      for (const row of section.rows) {
+        const fieldCount = row.fields.length;
+        totalFields += fieldCount;
+        if (fieldCount > maxFieldsPerRow) {
+          maxFieldsPerRow = fieldCount;
+        }
+      }
+    }
+
+    return {
+      sectionCount,
+      totalFields,
+      maxFieldsPerRow,
+    };
+  });
+
+  /**
+   * Add a new section by delegating to the canvas component.
+   * This is called from the "Add Section" button above the canvas.
+   */
+  addNewSection(): void {
+    this.canvasComponent().addSection();
+  }
 
   constructor() {
     this.destroyRef.onDestroy(() => {
