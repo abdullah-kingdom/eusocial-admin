@@ -89,6 +89,21 @@ export class SetupItemComponent {
   /** Header Active control (visual only; does not change API payload). */
   readonly itemActive = signal(true);
 
+  /**
+   * Reporting Group selection for the Item. Stores the selected category ID
+   * (subgroup) or null. The full selection (group + category) is tracked in
+   * selectedReportingGroupOption.
+   */
+  readonly selectedReportingCategoryId = signal<string | null>(null);
+  readonly selectedReportingGroupOption = signal<{
+    groupId: string;
+    groupName: string;
+    categoryId: string | null;
+    categoryName: string | null;
+  } | null>(null);
+  readonly reportingGroupsLoading = signal(false);
+  readonly reportingGroupDropdownOpen = signal(false);
+
   readonly builderVisible = signal(false);
   readonly builderLoading = signal(false);
 
@@ -184,7 +199,7 @@ export class SetupItemComponent {
   });
   readonly pageTitle = computed(() => {
     if (!this.isEditMode()) {
-      return 'Add item';
+      return 'New item';
     }
     return this.entityHeaderIdentity()?.title || 'Edit item';
   });
