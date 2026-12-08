@@ -82,6 +82,7 @@
         [showDeleteAction]="canDelete"
         [selectable]="canDelete"
         [bulkSelection]="bulkSelection"
+        [userNameField]="'name'"
         emptyMessage="No users found"
         (visibleColumnsChange)="onVisibleColumnsChange($event)"
         (editRecord)="goToEdit($event)"
