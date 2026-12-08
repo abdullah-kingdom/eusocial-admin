@@ -167,7 +167,7 @@
                 </td>
               }
               @for (field of visibleColumns(); track field.id) {
-                <td class="dynamic-listing__td px-4 py-3 align-middle text-[#161616]">
+                <td class="dynamic-listing__td px-4 py-3 align-middle text-[14px]  text-[#000000]">
                   @if (userNameField() && field.name === userNameField()) {
                     <div class="flex items-center gap-3">
                       <div class="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-full border border-[#E0E0E0] bg-[#F4F4F4] text-sm font-semibold text-[#000000]">
@@ -221,9 +221,14 @@
                         <span class="text-gray-400">—</span>
                       } @else {
                         @for (item of selectItems; track item) {
-                          <span
+                          <!-- <span
                             class="inline-flex items-center gap-1 mr-1 mb-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-150 hover:scale-[1.03]"
                             [class]="getListingBadgeClass(field)"
+                          >
+                            {{ item }}
+                          </span> -->
+                          <span
+                            class="inline-flex items-center gap-1 mr-1 mb-1 px-2.5 py-1 text-[14px] "
                           >
                             {{ item }}
                           </span>
