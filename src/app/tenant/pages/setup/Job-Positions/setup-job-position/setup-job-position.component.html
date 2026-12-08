@@ -14,7 +14,7 @@
 
   <div class="w-full min-w-0 max-w-full rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm sm:p-5">
     <div class="mb-4">
-      <label class="mb-2 block text-[13px] font-medium text-[#374151]" for="job-position-name">
+      <label class="mb-2 block text-[14px] font-medium text-[#000000]" for="job-position-name">
         Job position name <span class="text-[#F04438]">*</span>
       </label>
       <input
@@ -23,17 +23,17 @@
         [(ngModel)]="jobTitle"
         name="jobTitle"
         placeholder="Enter job position name"
-        class="w-full rounded-lg border border-[#FF9015] bg-white px-3 py-2.5 text-[14px] text-[#161616] placeholder:text-[#A8A8A8] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/25"
+        class="w-full rounded-xl border-[2px] border-[#FF9015] bg-white px-[13px] py-[11px] text-[15px] text-[#000000] placeholder:text-[#A8A8A8] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/25"
       />
-      <p class="mt-2 text-[12px] text-[#9CA3AF]">
+      <p class="mt-2 text-[13px] text-[#5E5E5E]">
         Shown in Users, in form assignments and in reports.
       </p>
     </div>
 
     <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
       <div class="rounded-lg bg-[#F3F4F6] px-4 py-3">
-        <p class="text-[12px] text-[#6B7280]">People with this position</p>
-        <p class="mt-1 text-[14px] font-medium text-[#161616]">
+        <p class="text-[12px] text-[#5E5E5E]">People with this position</p>
+        <p class="mt-1 text-[14px] font-bold text-[#000000]">
           {{ assignedPeople.length }}
           @if (assignedPeople.length) {
             <span class="font-normal text-[#374151]"> · {{ assignedPeople.join(', ') }}</span>
@@ -41,8 +41,8 @@
         </p>
       </div>
       <div class="rounded-lg bg-[#F3F4F6] px-4 py-3">
-        <p class="text-[12px] text-[#6B7280]">Permissions</p>
-        <p class="mt-1 text-[14px] font-medium text-[#161616]">
+        <p class="text-[12px] text-[#5E5E5E]">Permissions</p>
+        <p class="mt-1 text-[14px] font-bold text-[#000000]">
           {{ selectedCount }} of {{ totalPermissionCount }} allowed
         </p>
       </div>
@@ -83,7 +83,7 @@
                   <td class="py-3 text-center">
                     <input
                       type="checkbox"
-                      class="h-4 w-4 rounded border-[#D1D5DB] accent-[#161616]"
+                      class="h-[18px] w-[18px] p-[3px] rounded border-[#D1D5DB] accent-[#161616]"
                       [checked]="isColumnFullySelected(column)"
                       [indeterminate]="isColumnPartiallySelected(column)"
                       [attr.aria-label]="'Select all ' + column + ' permissions'"
@@ -97,9 +97,9 @@
               @for (module of permissionModules; track module.name) {
                 <tr class="border-b border-[#F3F4F6] last:border-b-0">
                   <td class="py-3.5 pr-4 align-middle">
-                    <div class="text-[14px] font-semibold text-[#161616]">{{ module.name }}</div>
+                    <div class="text-[14px] font-semibold text-[#000000]">{{ module.name }}</div>
                     @if (moduleSubtitle(module.name)) {
-                      <div class="mt-0.5 text-[12px] text-[#9CA3AF]">{{ moduleSubtitle(module.name) }}</div>
+                      <div class="text-[12px] text-[#5E5E5E]">{{ moduleSubtitle(module.name) }}</div>
                     }
                   </td>
                   @for (column of matrixColumns; track column) {
@@ -107,7 +107,7 @@
                       @if (permissionForAction(module, column); as perm) {
                         <input
                           type="checkbox"
-                          class="h-4 w-4 rounded border-[#D1D5DB] accent-[#161616]"
+                          class="h-[18px] w-[18px] p-[3px] rounded accent-[#161616]"
                           [checked]="isPermissionSelected(perm.id)"
                           [attr.aria-label]="module.name + ' ' + column"
                           (change)="onPermissionCheckboxChange($event, perm.id)"
@@ -119,11 +119,11 @@
                     <div class="flex flex-wrap justify-end gap-2">
                       @for (perm of extraPermissions(module); track perm.id) {
                         <label
-                          class="inline-flex items-center gap-2 rounded-full border border-[#FF9015] bg-white px-3 py-1 text-[12px] font-medium text-[#161616]"
+                          class="inline-flex items-center gap-2 rounded-full border-[#FF9015] border-[2px] bg-white px-[14px] py-[9px] text-[14px] font-medium text-[#000000]"
                         >
                           <input
                             type="checkbox"
-                            class="h-3.5 w-3.5 rounded border-[#FF9015] accent-[#FF9015]"
+                            class="h-[18px] w-[18px] p-[3px] rounded border-[#FF9015] accent-[#161616]"
                             [checked]="isPermissionSelected(perm.id)"
                             (change)="onPermissionCheckboxChange($event, perm.id)"
                           />
@@ -170,7 +170,7 @@
       <button
         type="button"
         (click)="resetForm()"
-        class="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2 text-[13px] font-medium text-[#374151] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+        class="rounded-xl border border-[#BDBDBD] bg-white px-[15px] py-[13.5px] text-[14px] font-medium text-[#000000] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
         [disabled]="isLoading || isSavingPermissions"
       >
         Cancel
@@ -179,7 +179,7 @@
       <button
         type="button"
         (click)="savePermissions()"
-        class="rounded-lg bg-[#FF9015] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#E67A00] disabled:cursor-not-allowed disabled:opacity-50"
+        class="rounded-xl bg-[#FF9015] px-[15px] py-[13.5px] text-[14px] font-bold text-[#000000] transition hover:bg-[#E67A00] disabled:cursor-not-allowed disabled:opacity-50"
         [disabled]="isSavingPermissions || isLoadingPermissions || isLoading"
       >
         {{ isSavingPermissions ? 'Saving permissions...' : 'Save permissions' }}
