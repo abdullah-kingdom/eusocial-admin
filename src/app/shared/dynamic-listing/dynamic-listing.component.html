@@ -128,7 +128,7 @@
               <th class="dynamic-listing__th px-4 py-3 w-10 whitespace-nowrap">
                 <input
                   type="checkbox"
-                  class="h-4 w-4 rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
+                  class="h-[20px] w-[20px] rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
                   [checked]="isAllSelected()"
                   [indeterminate]="isIndeterminate()"
                   [disabled]="!hasSelectableRecords()"
@@ -159,7 +159,7 @@
                 <td class="dynamic-listing__td px-4 py-3 align-middle">
                   <input
                     type="checkbox"
-                    class="h-4 w-4 rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
+                    class="h-[20px] w-[20px] rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
                     [checked]="isRecordSelected(record)"
                     [disabled]="!isSelectableRecord(record)"
                     (change)="onToggleRecordSelection(record)"
@@ -167,8 +167,19 @@
                 </td>
               }
               @for (field of visibleColumns(); track field.id) {
-                <td class="dynamic-listing__td px-4 py-3 align-middle text-[#161616]">
-                  @switch (field.type) {
+                <td class="dynamic-listing__td px-4 py-3 align-middle text-[14px]  text-[#000000]">
+                  @if (userNameField() && field.name === userNameField()) {
+                    <div class="flex items-center gap-3">
+                      <div class="flex h-[45px] w-[45px] shrink-0 items-center justify-center rounded-full border border-[#E0E0E0] bg-[#F4F4F4] text-sm font-semibold text-[#000000]">
+                        {{ getUserInitials(record) }}
+                      </div>
+                      <div class="min-w-0">
+                        <p class="truncate text-sm font-semibold text-[#161616]">{{ record['name'] || '—' }}</p>
+                        <p class="truncate text-sm text-[#6B7280]">{{ record['email'] || '—' }}</p>
+                      </div>
+                    </div>
+                  } @else {
+                    @switch (field.type) {
                     @case ('image') {
                       @let imageSrcs = getImageSrcs(record, field);
                       @if (imageSrcs.length) {
@@ -210,9 +221,14 @@
                         <span class="text-gray-400">—</span>
                       } @else {
                         @for (item of selectItems; track item) {
-                          <span
+                          <!-- <span
                             class="inline-flex items-center gap-1 mr-1 mb-1 px-2.5 py-1 rounded-full text-xs font-medium transition-all duration-150 hover:scale-[1.03]"
                             [class]="getListingBadgeClass(field)"
+                          >
+                            {{ item }}
+                          </span> -->
+                          <span
+                            class="inline-flex items-center gap-1 mr-1 mb-1 px-2.5 py-1 text-[14px] "
                           >
                             {{ item }}
                           </span>
@@ -258,6 +274,7 @@
                       <span>{{ getCellValue(record, field) }}</span>
                     }
                   }
+                  }
                 </td>
               }
 
@@ -265,7 +282,7 @@
                 <td class="dynamic-listing__td px-4 py-3 text-right">
                   <button
                     type="button"
-                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] transition hover:bg-[#F9FAFB]"
+                    class="inline-flex h-8 w-8 items-center justify-center hover:rounded-lg hover:border-[2px] hover:border-[#000000] hover:bg-[#F4F4F4] text-[#000000] transition hover:bg-[#F9FAFB]"
                     (click)="toggleRowMenu(record, $event)"
                     [attr.aria-expanded]="isMenuOpen(record)"
                     [attr.aria-label]="'Actions for row ' + ($index + 1)"
@@ -300,11 +317,11 @@
       @if (showEditAction()) {
         <button
           type="button"
-          class="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-[#161616] hover:bg-[#F9FAFB]"
+          class="flex w-full items-center gap-2 px-3 py-2 text-[14px] font-medium text-[#000000] hover:bg-[#F9FAFB]"
           (click)="onEdit(menuRecord); closeRowMenu()"
         >
-          <svg class="h-4 w-4 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487 19.5 7.125M6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07A4.5 4.5 0 0 1 8.685 17.2L6 18Z" />
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 13.3332H14M11 2.33316C11.2652 2.06794 11.6249 1.91895 12 1.91895C12.3751 1.91895 12.7348 2.06794 13 2.33316C13.2652 2.59838 13.4142 2.95809 13.4142 3.33316C13.4142 3.70823 13.2652 4.06794 13 4.33316L4.66667 12.6665L2 13.3332L2.66667 10.6665L11 2.33316Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
           </svg>
           Edit
         </button>

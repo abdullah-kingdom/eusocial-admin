@@ -74,6 +74,8 @@ export class DynamicListingComponent {
   readonly bulkSelection = input<BulkSelectionState | undefined>(undefined);
   /** Form Template–style shell/table chrome. Default keeps legacy listing look. */
   readonly appearance = input<'default' | 'modern'>('default');
+  /** Field name to render as user name with avatar (e.g., 'name' for users listing). */
+  readonly userNameField = input('');
   readonly isModern = computed(() => this.appearance() === 'modern');
 
   readonly editRecord = output<Record<string, unknown>>();
@@ -233,6 +235,16 @@ export class DynamicListingComponent {
 
   getSignatureSrc(record: Record<string, unknown>, field: DynamicField): string | null {
     return getListingSignatureSrc(record, field);
+  }
+
+  getUserInitials(record: Record<string, unknown>): string {
+    const name = record['name'] as string || '';
+    if (!name) return '—';
+    const parts = name.trim().split(' ');
+    if (parts.length === 1) {
+      return parts[0].charAt(0).toUpperCase();
+    }
+    return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   }
 
   openSignaturePreview(record: Record<string, unknown>, field: DynamicField): void {
