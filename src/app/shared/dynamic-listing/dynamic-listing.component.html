@@ -128,7 +128,7 @@
               <th class="dynamic-listing__th px-4 py-3 w-10 whitespace-nowrap">
                 <input
                   type="checkbox"
-                  class="h-4 w-4 rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
+                  class="h-[20px] w-[20px] rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
                   [checked]="isAllSelected()"
                   [indeterminate]="isIndeterminate()"
                   [disabled]="!hasSelectableRecords()"
@@ -159,7 +159,7 @@
                 <td class="dynamic-listing__td px-4 py-3 align-middle">
                   <input
                     type="checkbox"
-                    class="h-4 w-4 rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
+                    class="h-[20px] w-[20px] rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
                     [checked]="isRecordSelected(record)"
                     [disabled]="!isSelectableRecord(record)"
                     (change)="onToggleRecordSelection(record)"
