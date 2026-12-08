@@ -38,7 +38,7 @@
       >
         <div class="flex items-start justify-between gap-4 border-b border-gray-100 px-5 py-4">
           <div class="min-w-0">
-            <p id="jp-permissions-modal-title" class="m-0 truncate text-sm font-semibold text-[#161616]">
+            <p id="jp-permissions-modal-title" class="m-0 truncate text-sm font-semibold text-[#000000]">
               {{ permissionsModalTitle }}
             </p>
             <p class="mb-0 mt-1 text-xs text-gray-500">
@@ -127,7 +127,7 @@
   }
 
   <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-    <h1 class="m-0 text-[1.75rem] font-bold leading-tight text-[#161616]">Job positions</h1>
+    <h1 class="m-0 text-[1.75rem] font-bold leading-tight text-[#000000]">Job positions</h1>
 
     @if (canCreate) {
       <button
@@ -146,7 +146,7 @@
   <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
     <div class="relative min-w-0 flex-1">
       <svg
-        class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]"
+        class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5E5E5E]"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -157,7 +157,7 @@
       </svg>
       <input
         type="search"
-        class="w-full rounded-lg border border-[#E5E7EB] bg-white py-2.5 pl-10 pr-3 text-sm text-[#161616] placeholder:text-[#9CA3AF] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/20"
+        class="w-full rounded-xl border border-[#BDBDBD] bg-[#FFFFFF] py-[12px] pl-10 pr-3 text-sm text-[#5E5E5E] placeholder:text-[#9CA3AF] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/20"
         placeholder="Search positions"
         (input)="onListingSearch($event)"
         aria-label="Search positions"
@@ -166,7 +166,7 @@
 
     <div class="relative w-full sm:w-52">
       <select
-        class="w-full appearance-none rounded-lg border border-[#E5E7EB] bg-white py-2.5 pl-3 pr-9 text-sm text-[#161616] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/20"
+        class="w-full appearance-none rounded-xl border border-[#BDBDBD] font-medium bg-white py-[11px] px-[16px] text-[14px] text-[#000000] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/20"
         [value]="departmentFilter"
         (change)="onDepartmentFilter($event)"
         aria-label="All departments"
@@ -177,7 +177,7 @@
         }
       </select>
       <svg
-        class="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B7280]"
+        class="pointer-events-none absolute right-3 top-1/2 h-6 w-8 -translate-y-1/2 text-[#000000]"
         viewBox="0 0 20 20"
         fill="currentColor"
         aria-hidden="true"
@@ -220,16 +220,16 @@
                 />
               </th>
             }
-            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#9CA3AF]">
+            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#5E5E5E]">
               Position
             </th>
-            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#9CA3AF]">
+            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#5E5E5E]">
               Department
             </th>
-            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#9CA3AF]">
+            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#5E5E5E]">
               People
             </th>
-            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#9CA3AF]">
+            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#5E5E5E]">
               Forms assigned
             </th>
             @if (canEdit || canDelete) {
@@ -258,7 +258,7 @@
                 </td>
               }
 
-              <td class="px-4 py-3.5 align-middle text-[14px] font-medium text-[#161616]">
+              <td class="px-4 py-3.5 align-middle text-[14px] font-medium text-[#000000]">
                 {{ job.name }}
               </td>
 
@@ -266,7 +266,7 @@
                 {{ departmentLabel(job) || '—' }}
               </td>
 
-              <td class="px-4 py-3.5 align-middle text-[14px] text-[#161616]">
+              <td class="px-4 py-3.5 align-middle text-[14px] text-[#000000]">
                 <span class="inline-flex items-center gap-1.5">
                   <svg class="h-4 w-4 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
@@ -285,15 +285,15 @@
                 </span>
               </td>
 
-              <td class="px-4 py-3.5 align-middle text-[14px]" [class.text-[#9CA3AF]]="formsAssignedLabel(job) === 'None'" [class.text-[#161616]]="formsAssignedLabel(job) !== 'None'">
+              <td class="px-4 py-3.5 align-middle text-[14px]" [class.text-[#9CA3AF]]="formsAssignedLabel(job) === 'None'" [class.text-[#000000]]="formsAssignedLabel(job) !== 'None'">
                 {{ formsAssignedLabel(job) }}
               </td>
 
               @if (canEdit || canDelete) {
-                <td class="px-4 py-3.5 text-right align-middle">
+                <td class="relative px-4 py-3.5 text-right align-middle">
                   <button
                     type="button"
-                    class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#E5E7EB] bg-white text-[#6B7280] transition hover:bg-[#F9FAFB]"
+                    class="inline-flex h-8 w-8 items-center justify-center hover:rounded-lg hover:border-[2px] hover:border-[#000000] bg-white text-[#000000] transition hover:bg-[#F9FAFB]"
                     (click)="toggleRowMenu(job.id, $event)"
                     [attr.aria-expanded]="openMenuId === job.id"
                     [attr.aria-label]="'Actions for ' + job.name"
@@ -307,32 +307,30 @@
 
                   @if (openMenuId === job.id) {
                     <div
-                      class="fixed z-50 w-48 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white py-1 text-left shadow-lg"
-                      [style.top.px]="menuTop"
-                      [style.left.px]="menuLeft"
-                      style="transform: translateX(-100%)"
+                      class="absolute right-[15px] top-full z-50 w-48 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white py-3 text-left shadow-lg"
+                      [class.bottom-full]="menuPlacement === 'top'"
+                      [class.mb-1]="menuPlacement === 'top'"
+                      [class.top-full]="menuPlacement === 'bottom'"
+                      [class.mt-1]="menuPlacement === 'bottom'"
                       (click)="$event.stopPropagation()"
                     >
                       @if (canEdit) {
                         <button
                           type="button"
-                          class="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-[#161616] hover:bg-[#F9FAFB]"
+                          class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#000000] hover:bg-[#F9FAFB]"
                           (click)="goToEdit(job.id)"
                         >
-                          <svg class="h-4 w-4 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487 19.5 7.125M6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07A4.5 4.5 0 0 1 8.685 17.2L6 18Z" />
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M8 13.3332H14M11 2.33316C11.2652 2.06794 11.6249 1.91895 12 1.91895C12.3751 1.91895 12.7348 2.06794 13 2.33316C13.2652 2.59838 13.4142 2.95809 13.4142 3.33316C13.4142 3.70823 13.2652 4.06794 13 4.33316L4.66667 12.6665L2 13.3332L2.66667 10.6665L11 2.33316Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
                           </svg>
                           Edit position
                         </button>
                         <button
                           type="button"
-                          class="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-[#161616] hover:bg-[#F9FAFB]"
-                          (click)="openMenuId = null"
-                        >
-                          <svg class="h-4 w-4 text-[#6B7280]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" />
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.75 20a5.25 5.25 0 0 1 10.5 0" />
+                          class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#000000] hover:bg-[#F9FAFB]"
+                          (click)="openMenuId = null">
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M1.33333 14V13.3333C1.33333 12.2725 1.75476 11.2551 2.50491 10.5049C3.25505 9.75476 4.27247 9.33333 5.33333 9.33333C6.3942 9.33333 7.41162 9.75476 8.16176 10.5049C8.91191 11.2551 9.33333 12.2725 9.33333 13.3333V14M10.6667 2.33333C11.177 2.52276 11.6171 2.86384 11.928 3.31075C12.2388 3.75765 12.4054 4.28897 12.4054 4.83333C12.4054 5.37769 12.2388 5.90902 11.928 6.35592C11.6171 6.80283 11.177 7.1439 10.6667 7.33333M14.6667 14V13.3333C14.6589 12.5126 14.3988 11.7142 13.9218 11.0463C13.4447 10.3785 12.7738 9.87354 12 9.6M6 7.33333C6.70724 7.33333 7.38552 7.05238 7.88562 6.55229C8.38572 6.05219 8.66667 5.37391 8.66667 4.66667C8.66667 3.95942 8.38572 3.28115 7.88562 2.78105C7.38552 2.28095 6.70724 2 6 2C5.29276 2 4.61448 2.28095 4.11438 2.78105C3.61429 3.28115 3.33333 3.95942 3.33333 4.66667C3.33333 5.37391 3.61429 6.05219 4.11438 6.55229C4.61448 7.05238 5.29276 7.33333 6 7.33333Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
                           </svg>
                           Assign people
                         </button>
@@ -340,11 +338,10 @@
                       @if (canDelete) {
                         <button
                           type="button"
-                          class="flex w-full items-center gap-2 px-3 py-2 text-[13px] text-[#F04438] hover:bg-[#FEF3F2]"
-                          (click)="openDeleteConfirm(job)"
-                        >
-                          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-12" />
+                          class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#B3261E] hover:bg-[#FEF3F2]"
+                          (click)="openDeleteConfirm(job)">
+                          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M2.66667 4.66666H13.3333M6.66667 7.33333V11.3333M9.33333 7.33333V11.3333M4 4.66666L4.66667 13.3333H11.3333L12 4.66666M6 4.66666V2.66666H10V4.66666" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#B3261E"/>
                           </svg>
                           Delete position
                         </button>
