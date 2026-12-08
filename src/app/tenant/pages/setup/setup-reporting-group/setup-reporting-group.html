@@ -159,7 +159,7 @@
                     @if (canEdit || canDelete) {
                       <button
                         type="button"
-                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#F3F4F6]"
+                        class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#000000] hover:border-[2px] hover:border-[#000000] hover:bg-[#F3F4F6]"
                         aria-label="Group actions"
                         (click)="toggleRowMenu('group:' + group.id, group, null, $event)"
                       >
@@ -205,7 +205,7 @@
                         @if (canEdit || canDelete) {
                           <button
                             type="button"
-                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#F3F4F6]"
+                            class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#000000] hover:border-[2px] hover:border-[#000000] hover:bg-[#F3F4F6]"
                             aria-label="Sub-group actions"
                             (click)="toggleRowMenu('category:' + category.id, group, category, $event)"
                           >
@@ -296,10 +296,9 @@
         Cancel
       </button>
     </div>
-    <span class="hidden items-center gap-1.5 text-xs text-[#9CA3AF] lg:ml-auto lg:inline-flex">
-      <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-[#FF9015]" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M9 10l-5 5 5 5" />
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 15h10a6 6 0 0 0 0-12H9" />
+    <span class="hidden items-center gap-1.5 text-xs text-[#8A4A00] lg:ml-auto lg:inline-flex">
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11.6665 2.91699V7.00033C11.6665 7.46445 11.4821 7.90957 11.1539 8.23776C10.8258 8.56595 10.3806 8.75033 9.9165 8.75033H2.9165M5.24984 11.0837L2.9165 8.75033L5.24984 6.41699" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="#8A4A00"/>
       </svg>
       Enter to save · Esc to cancel
     </span>
@@ -325,21 +324,21 @@
   >
     @if (ctx.category; as category) {
       @if (canEdit) {
-        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#161616] hover:bg-[#F9FAFB]" (click)="openEditCategory(ctx.group, category, $event); closeRowMenu()">Edit</button>
-        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#161616] hover:bg-[#F9FAFB]" (click)="openAssignItems(ctx.group, category, $event); closeRowMenu()">Assign items</button>
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-[#161616] hover:bg-[#F9FAFB]" (click)="openEditCategory(ctx.group, category, $event); closeRowMenu()">Edit</button>
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-[#161616] hover:bg-[#F9FAFB]" (click)="openAssignItems(ctx.group, category, $event); closeRowMenu()">Assign items</button>
       }
       @if (canDelete) {
-        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-[#EF4444] hover:bg-[#FEF2F2]" (click)="confirmDeleteCategory(ctx.group, category, $event); closeRowMenu()">Delete</button>
+        <button type="button" class="flex w-full items-center gap-2 px-3 py-2 text-sm font-medium text-[#EF4444] hover:bg-[#FEF2F2]" (click)="confirmDeleteCategory(ctx.group, category, $event); closeRowMenu()">Delete</button>
       }
     } @else {
       @if (canEdit) {
-        <button type="button" class="flex w-full items-center gap-2 px-5 py-3 text-sm text-[#000000] hover:bg-[#F9FAFB]" (click)="openEditGroup(ctx.group, $event); closeRowMenu()">
+        <button type="button" class="flex w-full items-center gap-2 px-5 py-3 text-sm font-medium text-[#000000] hover:bg-[#F9FAFB]" (click)="openEditGroup(ctx.group, $event); closeRowMenu()">
           <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M8 13.3332H14M11 2.33316C11.2652 2.06794 11.6249 1.91895 12 1.91895C12.3751 1.91895 12.7348 2.06794 13 2.33316C13.2652 2.59838 13.4142 2.95809 13.4142 3.33316C13.4142 3.70823 13.2652 4.06794 13 4.33316L4.66667 12.6665L2 13.3332L2.66667 10.6665L11 2.33316Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
           </svg>
           Edit
         </button>
-        <button type="button" class="flex w-full items-center gap-2 px-5 py-3 text-sm text-[#000000] hover:bg-[#F9FAFB]" (click)="openAddCategory(ctx.group, $event); closeRowMenu()">
+        <button type="button" class="flex w-full items-center gap-2 px-5 py-3 font-medium text-sm text-[#000000] hover:bg-[#F9FAFB]" (click)="openAddCategory(ctx.group, $event); closeRowMenu()">
           <svg width="10" height="13" viewBox="0 0 10 13" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M1 1V7C1 7.53043 1.21071 8.03914 1.58579 8.41421C1.96086 8.78929 2.46957 9 3 9H9M6.33333 11.6667L9 9L6.33333 6.33333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
           </svg>
@@ -347,7 +346,7 @@
         </button>
       }
       @if (canDelete) {
-        <button type="button" class="flex w-full items-center gap-2 px-5 py-3 text-sm text-[#EF4444] hover:bg-[#FEF2F2]" (click)="confirmDeleteGroup(ctx.group, $event); closeRowMenu()">
+        <button type="button" class="flex w-full items-center gap-2 px-5 py-3 font-medium text-sm text-[#EF4444] hover:bg-[#FEF2F2]" (click)="confirmDeleteGroup(ctx.group, $event); closeRowMenu()">
            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M2.66667 4.66666H13.3333M6.66667 7.33333V11.3333M9.33333 7.33333V11.3333M4 4.66666L4.66667 13.3333H11.3333L12 4.66666M6 4.66666V2.66666H10V4.66666" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#B3261E"/>
           </svg>
