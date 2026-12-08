@@ -33,7 +33,7 @@ export class SetupJobPositionListingComponent {
   readonly canCreate = this.permissionService.hasPermissionName(PERMISSIONS.JOB_POSITIONS.CREATE);
   readonly canEdit = this.permissionService.hasPermissionName(PERMISSIONS.JOB_POSITIONS.EDIT);
   readonly canDelete = this.permissionService.hasPermissionName(PERMISSIONS.JOB_POSITIONS.DELETE);
-
+  menuPlacement: 'top' | 'bottom' = 'bottom';
   jobPositions: any[] = [];
   isLoading = false;
   page = 1;
@@ -510,16 +510,34 @@ nextPage(): void {
   }
 
   toggleRowMenu(jobId: number, event: Event): void {
+    // event.stopPropagation();
+    // if (this.openMenuId === jobId) {
+    //   this.openMenuId = null;
+    //   return;
+    // }
+    // const target = event.currentTarget as HTMLElement | null;
+    // const rect = target?.getBoundingClientRect();
+    // this.menuTop = (rect?.bottom ?? 0) + 6;
+    // this.menuLeft = rect?.right ?? 0;
+    // this.openMenuId = jobId;
     event.stopPropagation();
     if (this.openMenuId === jobId) {
       this.openMenuId = null;
       return;
     }
 
-    const target = event.currentTarget as HTMLElement | null;
-    const rect = target?.getBoundingClientRect();
-    this.menuTop = (rect?.bottom ?? 0) + 6;
-    this.menuLeft = rect?.right ?? 0;
+    const target = event.currentTarget as HTMLElement;
+    const rect = target.getBoundingClientRect();
+
+    const dropdownHeight = 150;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    this.menuPlacement =
+      spaceBelow < dropdownHeight && spaceAbove > spaceBelow
+        ? 'top'
+        : 'bottom';
+
     this.openMenuId = jobId;
   }
 
