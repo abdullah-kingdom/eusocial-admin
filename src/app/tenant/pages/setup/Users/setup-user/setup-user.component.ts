@@ -279,6 +279,8 @@ export class SetupUserComponent {
     }
 
     const formValues = this.mapFormValuesToFieldIds(form.value);
+    // Include the active toggle value in the payload
+    formValues['is_active'] = this.userActive();
     const id = this.userId();
 
     this.submitting.set(true);
@@ -805,6 +807,9 @@ export class SetupUserComponent {
           if (user['plain_password']) {
             user['password'] = user['plain_password'];
           }
+
+          // Initialize the active toggle from the loaded record
+          this.userActive.set(user['is_active'] === true);
 
           this.loadedRecord.set(user);
           const patchData = this.buildUserPatchData(user, this.formFields());

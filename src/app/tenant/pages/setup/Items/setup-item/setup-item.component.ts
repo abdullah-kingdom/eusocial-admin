@@ -307,6 +307,9 @@ export class SetupItemComponent {
       formValues['reporting_category_id'] = categoryId;
     }
 
+    // Include the active toggle value in the payload
+    formValues['is_active'] = this.itemActive();
+
     const id = this.itemId();
 
     this.submitting.set(true);
@@ -828,6 +831,9 @@ export class SetupItemComponent {
       .subscribe({
         next: (res: { data: Record<string, unknown> }) => {
           const item = { ...res.data };
+
+          // Initialize the active toggle from the loaded record
+          this.itemActive.set(item['is_active'] === true);
 
           this.loadedRecord.set(item);
 
