@@ -18,6 +18,7 @@ describe('SetupJobPositionListingComponent delete confirmation', () => {
     const router = { navigate: jasmine.createSpy('navigate') };
     const toastr = { success: jasmine.createSpy('success'), error: jasmine.createSpy('error') };
 
+
     TestBed.configureTestingModule({
       providers: [
         { provide: TenantPermissionService, useValue: { hasPermissionName: () => true } },

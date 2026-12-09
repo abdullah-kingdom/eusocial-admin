@@ -185,26 +185,6 @@
         </div>
       }
 
-      <!-- Form sections heading and Add Section button -->
-      <!-- @if (!bulkDeleteMode()) {
-        <div class="mb-4 flex items-center justify-between gap-4 font-ibm">
-          <div>
-            <h2 class="m-0 text-[15px] font-semibold leading-tight text-[#161616] font-ibm">Form sections</h2>
-            <p class="m-0 mt-0.5 text-xs leading-snug text-[#6B7280] font-ibm">
-              {{ formSectionsStats().sectionCount }} sections • {{ formSectionsStats().totalFields }} fields • up to {{ formSectionsStats().maxFieldsPerRow }} fields per row
-            </p>
-          </div>
-          <button
-            type="button"
-            class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3.5 text-sm font-medium text-[#161616] transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
-            (click)="addNewSection()"
-          >
-            <span aria-hidden="true" class="text-base leading-none">+</span>
-            Add section
-          </button>
-        </div>
-      } -->
-
       <app-form-builder-workspace
         moduleName="vendors"
         [schema]="builderSchema()"
@@ -220,6 +200,8 @@
         [moduleFieldGroups]="moduleFieldGroups"
         [availableRowWidthPresets]="selectedFieldAvailableWidthPresets()"
         [rowWidthCapacityHint]="selectedFieldWidthCapacityHint()"
+        [formSectionsStats]="formSectionsStats()"
+        [bulkDeleteMode]="bulkDeleteMode()"
         (selectField)="onSelectField($event)"
         (duplicateField)="onDuplicateField($event)"
         (deleteField)="onDeleteField($event)"
@@ -231,6 +213,7 @@
         (restoreVersion)="onRestoreVersion($event)"
         (versionsLoadingChange)="onVersionsLoadingChange($event)"
         (dynamicOptionsLoadingChange)="onDynamicOptionsLoading($event)"
+        (addSection)="addNewSection()"
       >
         <app-setup-form-layout-canvas
           #canvasComponent
