@@ -279,6 +279,8 @@ export class SetupUserComponent {
     }
 
     const formValues = this.mapFormValuesToFieldIds(form.value);
+    // Include the active toggle value in the payload
+    formValues['is_active'] = this.userActive();
     const id = this.userId();
 
     this.submitting.set(true);
@@ -806,22 +808,19 @@ export class SetupUserComponent {
             user['password'] = user['plain_password'];
           }
 
+          // Initialize the active toggle from the loaded record
+          this.userActive.set(user['is_active'] === true);
+
           this.loadedRecord.set(user);
           const patchData = this.buildUserPatchData(user, this.formFields());
 
           if (keepValuesForFieldIds) {
-            const addedFieldValues: DynamicFormValue = {};
-            for (const field of this.formFields()) {
-              if (
-                !keepValuesForFieldIds.has(field.id) &&
-                Object.prototype.hasOwnProperty.call(patchData, field.name)
-              ) {
-                addedFieldValues[field.name] = patchData[field.name];
-              }
-            }
-            if (Object.keys(addedFieldValues).length) {
-              setTimeout(() => this.dynamicForm()?.patchValue(addedFieldValues));
-            }
+            // After Form Builder save, re-patch ALL values to ensure proper normalization
+            // for schema changes (e.g., single-to-multi selection type changes)
+            this.latestFormValue.set(patchData);
+            setTimeout(() => {
+              this.dynamicForm()?.patchValue(patchData);
+            });
             return;
           }
 

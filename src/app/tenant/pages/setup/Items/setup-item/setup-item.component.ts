@@ -307,6 +307,9 @@ export class SetupItemComponent {
       formValues['reporting_category_id'] = categoryId;
     }
 
+    // Include the active toggle value in the payload
+    formValues['is_active'] = this.itemActive();
+
     const id = this.itemId();
 
     this.submitting.set(true);
@@ -829,6 +832,9 @@ export class SetupItemComponent {
         next: (res: { data: Record<string, unknown> }) => {
           const item = { ...res.data };
 
+          // Initialize the active toggle from the loaded record
+          this.itemActive.set(item['is_active'] === true);
+
           this.loadedRecord.set(item);
 
           // Restore Reporting Group selection from the item's reporting_category_id
@@ -840,18 +846,12 @@ export class SetupItemComponent {
           const patchData = this.buildItemPatchData(item, this.formFields());
 
           if (keepValuesForFieldIds) {
-            const addedFieldValues: DynamicFormValue = {};
-            for (const field of this.formFields()) {
-              if (
-                !keepValuesForFieldIds.has(field.id) &&
-                Object.prototype.hasOwnProperty.call(patchData, field.name)
-              ) {
-                addedFieldValues[field.name] = patchData[field.name];
-              }
-            }
-            if (Object.keys(addedFieldValues).length) {
-              setTimeout(() => this.dynamicForm()?.patchValue(addedFieldValues));
-            }
+            // After Form Builder save, re-patch ALL values to ensure proper normalization
+            // for schema changes (e.g., single-to-multi selection type changes)
+            this.latestFormValue.set(patchData);
+            setTimeout(() => {
+              this.dynamicForm()?.patchValue(patchData);
+            });
             return;
           }
 

@@ -21,6 +21,13 @@ export type FormBuilderTab = 'fields' | 'settings' | 'versions' | 'logic';
 /** Setup field library tabs (only when `moduleFieldGroups` is provided). */
 export type FieldLibraryTab = 'custom' | 'module';
 
+/** Statistics for the "Form sections" heading. */
+export interface FormSectionsStats {
+  sectionCount: number;
+  totalFields: number;
+  maxFieldsPerRow: number;
+}
+
 @Component({
   selector: 'app-form-builder-workspace',
   standalone: false,
@@ -67,6 +74,16 @@ export class FormBuilderWorkspaceComponent {
    * Leave empty for every other builder: unchanged UI.
    */
   @Input() moduleFieldGroups: SetupModuleFieldGroup[] = [];
+  /**
+   * Setup-user / setup-item / setup-vendor only: Form sections statistics
+   * for the shared header.
+   */
+  @Input() formSectionsStats: FormSectionsStats | null = null;
+  /**
+   * Setup-user / setup-item / setup-vendor only: bulk delete mode
+   * controls header visibility.
+   */
+  @Input() bulkDeleteMode = false;
 
   /** Field library tab; this component is recreated each time the builder opens. */
   fieldLibraryTab: FieldLibraryTab = 'module';
@@ -83,6 +100,10 @@ export class FormBuilderWorkspaceComponent {
   @Output() dynamicOptionsLoadingChange = new EventEmitter<boolean>();
   /** Emitted when setup chrome closes Field Settings (deselect). */
   @Output() clearSelection = new EventEmitter<void>();
+  /**
+   * Setup-user / setup-item / setup-vendor only: Add Section button click.
+   */
+  @Output() addSection = new EventEmitter<void>();
 
   get selectedField(): FormField | null {
     return findFormField(this.schema, this.selectedFieldId);

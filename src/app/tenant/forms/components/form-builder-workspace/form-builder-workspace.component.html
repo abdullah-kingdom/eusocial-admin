@@ -9,7 +9,6 @@
   [class.flex-col]="setupChrome"
   [class.lg:flex-row]="setupChrome"
   [class.overflow-hidden]="setupChrome"
-  [class.rounded-xl]="setupChrome"
   [class.border]="setupChrome"
   [class.border-[#E5E7EB]]="setupChrome"
   [class.bg-[#FAFAFA]]="setupChrome"
@@ -24,12 +23,30 @@
     [class.pl-6]="!setupChrome"
     [class.min-w-0]="setupChrome"
     [class.flex-1]="setupChrome"
-    [class.bg-white]="setupChrome"
+    [class.bg-[#F4F4F4]]="setupChrome"
     [class.px-4]="setupChrome"
     [class.py-5]="setupChrome"
     [class.sm:px-5]="setupChrome"
     [class.lg:px-6]="setupChrome"
   >
+    @if (setupChrome && !bulkDeleteMode && formSectionsStats) {
+      <div class="mb-4 flex items-center justify-between gap-4 font-ibm">
+        <div>
+          <h2 class="m-0 text-[15px] font-semibold leading-tight text-[#161616] font-ibm">Form sections</h2>
+          <p class="m-0 mt-0.5 text-xs leading-snug text-[#6B7280] font-ibm">
+            {{ formSectionsStats.sectionCount }} sections • {{ formSectionsStats.totalFields }} fields • up to {{ formSectionsStats.maxFieldsPerRow }} fields per row
+          </p>
+        </div>
+        <button
+          type="button"
+          class="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3.5 text-sm font-medium text-[#161616] transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 font-ibm"
+          (click)="addSection.emit()"
+        >
+          <span aria-hidden="true" class="text-base leading-none">+</span>
+          Add section
+        </button>
+      </div>
+    }
     <ng-content select="[formBuilderCanvas]"></ng-content>
   </div>
 
