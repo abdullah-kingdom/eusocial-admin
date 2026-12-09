@@ -6,6 +6,9 @@
  */
 
 .tenant-user-view {
+  /* Bottom gap below the footer (Figma ~96px total; page wrapper has no bottom padding). */
+  padding-bottom: 6rem;
+
   /* Match reference white card: clean surface, no heavy gradient/shadow. */
   ::ng-deep .dynamic-form {
     border: 1px solid #e5e7eb;
