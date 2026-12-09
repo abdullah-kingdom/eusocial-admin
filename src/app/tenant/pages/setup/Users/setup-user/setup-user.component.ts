@@ -815,18 +815,12 @@ export class SetupUserComponent {
           const patchData = this.buildUserPatchData(user, this.formFields());
 
           if (keepValuesForFieldIds) {
-            const addedFieldValues: DynamicFormValue = {};
-            for (const field of this.formFields()) {
-              if (
-                !keepValuesForFieldIds.has(field.id) &&
-                Object.prototype.hasOwnProperty.call(patchData, field.name)
-              ) {
-                addedFieldValues[field.name] = patchData[field.name];
-              }
-            }
-            if (Object.keys(addedFieldValues).length) {
-              setTimeout(() => this.dynamicForm()?.patchValue(addedFieldValues));
-            }
+            // After Form Builder save, re-patch ALL values to ensure proper normalization
+            // for schema changes (e.g., single-to-multi selection type changes)
+            this.latestFormValue.set(patchData);
+            setTimeout(() => {
+              this.dynamicForm()?.patchValue(patchData);
+            });
             return;
           }
 
