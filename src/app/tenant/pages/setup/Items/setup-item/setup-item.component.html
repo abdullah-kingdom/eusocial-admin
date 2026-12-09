@@ -185,11 +185,11 @@
             </button>
           }
 
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-3 ml-auto">
             <button
               (click)="onFormCancel()"
               type="button"
-              class="rounded-lg border border-[#E5E7EB] bg-white px-4 py-2.5 text-sm font-medium text-[#161616] transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 disabled:cursor-not-allowed disabled:opacity-40 font-ibm"
+              class="rounded-xl border border-[#BDBDBD] bg-white px-[18px] py-[13.5px] text-sm font-medium text-[#000000] transition hover:bg-[#F9FAFB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/35 disabled:cursor-not-allowed disabled:opacity-40 font-ibm"
               [disabled]="submitting()"
             >
               Cancel
@@ -198,7 +198,7 @@
             <button
               type="button"
               (click)="onFormSubmit()"
-              class="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF9015] px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#e08213] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/40 disabled:cursor-not-allowed disabled:opacity-60 font-ibm"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#FF9015] px-[18px] py-[13.5px] text-[14px] font-bold text-[#000000] transition hover:bg-[#e08213] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/40 disabled:cursor-not-allowed disabled:opacity-60 font-ibm"
               [disabled]="submitting()"
               [attr.aria-busy]="submitting()"
             >
@@ -226,7 +226,7 @@
                 </svg>
                 <span>Saving...</span>
               } @else {
-                <span>Save changes</span>
+                <span>Save Item</span>
               }
             </button>
           </div>
