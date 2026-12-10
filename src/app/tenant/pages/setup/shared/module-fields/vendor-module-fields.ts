@@ -9,7 +9,7 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     heading: 'Basic info',
     entries: [
       { key: 'vendor_name', label: 'Vendor name', icon: 'id-card', fields: [{ type: 'text', label: 'Vendor name' }] },
-      { key: 'phone', label: 'Phone', icon: 'phone', fields: [{ type: 'text', label: 'Phone' }] },
+      { key: 'phone', label: 'Phone', icon: 'phone', fields: [{ type: 'number', label: 'Phone' }] },
       { key: 'email', label: 'Email', icon: 'mail', fields: [{ type: 'email', label: 'Email' }] },
       {
         key: 'address',
