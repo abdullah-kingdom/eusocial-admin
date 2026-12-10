@@ -222,7 +222,9 @@ export class DynamicListingComponent {
   }
 
   getCellValue(record: Record<string, unknown>, field: DynamicField): string {
-    return formatListingCellValue(record, field, this.locationCache.countries());
+    return formatListingCellValue(record, field, this.locationCache.countries(), {
+      currencyPrefix: true,
+    });
   }
 
   getImageSrc(record: Record<string, unknown>, field: DynamicField): string | null {
