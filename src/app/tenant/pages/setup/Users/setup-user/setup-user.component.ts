@@ -49,6 +49,13 @@ import {
 } from '../../../../forms/utils/setup-form-layout.utils';
 import { buildSetupEntityHeaderIdentity } from '../../shared/setup-entity-header/setup-entity-header.utils';
 import { USER_MODULE_FIELD_GROUPS } from '../../shared/module-fields/user-module-fields';
+import {
+  applySetupActiveToPatchData,
+  applySetupActiveToPayload,
+  hideSetupActiveFieldInForm,
+  readSetupActiveFromRecord,
+  setupActivePatchValue,
+} from '../../shared/setup-active-field.utils';
 
 /** Query param marking the browser-history entry of the open Form Builder. */
 const FORM_BUILDER_QUERY_PARAM = 'formBuilder';
@@ -83,7 +90,7 @@ export class SetupUserComponent {
   readonly latestFormValue = signal<DynamicFormValue>({});
   /** Raw API record for edit-page header identity (name / meta). */
   readonly loadedRecord = signal<Record<string, unknown> | null>(null);
-  /** Header Active control (visual state for Add/Edit user; does not change API payload). */
+  /** Header Active toggle — mirrors the Form Builder Active field value. */
   readonly userActive = signal(true);
 
   readonly builderVisible = signal(false);
@@ -273,14 +280,18 @@ export class SetupUserComponent {
       return;
     }
 
+    this.syncActiveFieldToForm(this.userActive());
+
     if (!form.validate()) {
       this.toastr.error('Please fill in all required fields.');
       return;
     }
 
-    const formValues = this.mapFormValuesToFieldIds(form.value);
-    // Include the active toggle value in the payload
-    formValues['is_active'] = this.userActive();
+    const formValues = applySetupActiveToPayload(
+      this.mapFormValuesToFieldIds(form.value),
+      this.formFields(),
+      this.userActive(),
+    );
     const id = this.userId();
 
     this.submitting.set(true);
@@ -766,12 +777,13 @@ export class SetupUserComponent {
         next: (fields) => {
           const previousFields = this.formFields();
           const preservedValues = this.latestFormValue();
-          this.formFields.set(fields);
+          const fillFields = hideSetupActiveFieldInForm(fields);
+          this.formFields.set(fillFields);
 
           const remappedValues = remapDynamicFormValuesByFieldId(
             preservedValues,
             previousFields,
-            fields,
+            fillFields,
           );
 
           if (Object.keys(remappedValues).length) {
@@ -784,6 +796,8 @@ export class SetupUserComponent {
                 ? new Set(previousFields.map((field) => field.id))
                 : undefined,
             );
+          } else {
+            setTimeout(() => this.syncActiveFieldToForm(this.userActive()));
           }
         },
         error: () => {
@@ -808,11 +822,15 @@ export class SetupUserComponent {
             user['password'] = user['plain_password'];
           }
 
-          // Initialize the active toggle from the loaded record
-          this.userActive.set(user['is_active'] === true);
+          const fields = this.formFields();
+          this.userActive.set(readSetupActiveFromRecord(user, fields));
 
           this.loadedRecord.set(user);
-          const patchData = this.buildUserPatchData(user, this.formFields());
+          const patchData = applySetupActiveToPatchData(
+            this.buildUserPatchData(user, fields),
+            fields,
+            user,
+          );
 
           if (keepValuesForFieldIds) {
             // After Form Builder save, re-patch ALL values to ensure proper normalization
@@ -1025,7 +1043,18 @@ export class SetupUserComponent {
   }
 
   onUserActiveChange(active: boolean): void {
-    this.userActive.set(active === true);
+    const next = active === true;
+    this.userActive.set(next);
+    this.syncActiveFieldToForm(next);
+  }
+
+  private syncActiveFieldToForm(active: boolean): void {
+    const patch = setupActivePatchValue(this.formFields(), active);
+    if (!patch) {
+      return;
+    }
+    this.dynamicForm()?.patchValue(patch);
+    this.latestFormValue.update((current) => ({ ...current, ...patch }));
   }
 
 }

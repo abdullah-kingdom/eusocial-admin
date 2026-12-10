@@ -177,7 +177,12 @@ export function measurementFieldValidator(
 export function formatMeasurementDisplay(
   raw: unknown,
   type: MeasurementFieldType,
-  options?: { unitMode?: MeasurementUnitMode; unit?: string | null },
+  options?: {
+    unitMode?: MeasurementUnitMode;
+    unit?: string | null;
+    /** Price listings only. Other units stay after the amount. */
+    symbolPosition?: 'prefix' | 'suffix';
+  },
 ): string {
   const normalized = normalizeMeasurementValue(raw, type, options);
   if (isMeasurementValueEmpty(normalized)) {
@@ -185,7 +190,15 @@ export function formatMeasurementDisplay(
   }
 
   const symbol = getUnitSymbol(type, normalized.unit);
-  return `${normalized.value} ${symbol}`.trim();
+  const amount = String(normalized.value);
+  if (type === 'price' && options?.symbolPosition === 'prefix') {
+    const negative = amount.startsWith('-');
+    const digits = negative ? amount.slice(1) : amount;
+    const prefixed = `${symbol}${digits}`;
+    return negative ? `-${prefixed}` : prefixed;
+  }
+
+  return `${amount} ${symbol}`.trim();
 }
 
 export function getMeasurementFieldType(

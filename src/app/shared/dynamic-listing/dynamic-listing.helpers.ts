@@ -435,6 +435,7 @@ export function formatListingCellValue(
   record: Record<string, unknown>,
   field: DynamicField,
   countries: readonly any[] = [],
+  display?: { currencyPrefix?: boolean },
 ): string {
   const rawValue = getRecordFieldValue(record, field);
 
@@ -469,6 +470,8 @@ export function formatListingCellValue(
     return formatMeasurementDisplay(rawValue, measurementType, {
       unitMode: normalizeMeasurementUnitMode(field.unitMode),
       unit: field.unit,
+      symbolPosition:
+        measurementType === 'price' && display?.currencyPrefix ? 'prefix' : 'suffix',
     });
   }
 

@@ -49,6 +49,13 @@ import {
 } from '../../../../forms/utils/setup-form-layout.utils';
 import { buildSetupEntityHeaderIdentity } from '../../shared/setup-entity-header/setup-entity-header.utils';
 import { VENDOR_MODULE_FIELD_GROUPS } from '../../shared/module-fields/vendor-module-fields';
+import {
+  applySetupActiveToPatchData,
+  applySetupActiveToPayload,
+  hideSetupActiveFieldInForm,
+  readSetupActiveFromRecord,
+  setupActivePatchValue,
+} from '../../shared/setup-active-field.utils';
 
 /** Query param marking the browser-history entry of the open Form Builder. */
 const FORM_BUILDER_QUERY_PARAM = 'formBuilder';
@@ -83,7 +90,7 @@ export class SetupVendorComponent {
   readonly latestFormValue = signal<DynamicFormValue>({});
   /** Raw API record for edit-page header identity (name / meta). */
   readonly loadedRecord = signal<Record<string, unknown> | null>(null);
-  /** Header Active control (visual only; does not change API payload). */
+  /** Header Active toggle — mirrors the Form Builder Active field value. */
   readonly vendorActive = signal(true);
 
   readonly builderVisible = signal(false);
@@ -273,14 +280,18 @@ export class SetupVendorComponent {
       return;
     }
 
+    this.syncActiveFieldToForm(this.vendorActive());
+
     if (!form.validate()) {
       this.toastr.error('Please fill in all required fields.');
       return;
     }
 
-    const formValues = this.mapFormValuesToFieldIds(form.value);
-    // Include the active toggle value in the payload
-    formValues['is_active'] = this.vendorActive();
+    const formValues = applySetupActiveToPayload(
+      this.mapFormValuesToFieldIds(form.value),
+      this.formFields(),
+      this.vendorActive(),
+    );
     const id = this.vendorId();
 
     this.submitting.set(true);
@@ -762,12 +773,13 @@ export class SetupVendorComponent {
         next: (fields) => {
           const previousFields = this.formFields();
           const preservedValues = this.latestFormValue();
-          this.formFields.set(fields);
+          const fillFields = hideSetupActiveFieldInForm(fields);
+          this.formFields.set(fillFields);
 
           const remappedValues = remapDynamicFormValuesByFieldId(
             preservedValues,
             previousFields,
-            fields,
+            fillFields,
           );
 
           if (Object.keys(remappedValues).length) {
@@ -780,6 +792,8 @@ export class SetupVendorComponent {
                 ? new Set(previousFields.map((field) => field.id))
                 : undefined,
             );
+          } else {
+            setTimeout(() => this.syncActiveFieldToForm(this.vendorActive()));
           }
         },
         error: () => {
@@ -801,11 +815,15 @@ export class SetupVendorComponent {
         next: (res: { data: Record<string, unknown> }) => {
           const vendor = { ...res.data };
 
-          // Initialize the active toggle from the loaded record
-          this.vendorActive.set(vendor['is_active'] === true);
+          const fields = this.formFields();
+          this.vendorActive.set(readSetupActiveFromRecord(vendor, fields));
 
           this.loadedRecord.set(vendor);
-          const patchData = this.buildVendorPatchData(vendor, this.formFields());
+          const patchData = applySetupActiveToPatchData(
+            this.buildVendorPatchData(vendor, fields),
+            fields,
+            vendor,
+          );
 
           if (keepValuesForFieldIds) {
             // After Form Builder save, re-patch ALL values to ensure proper normalization
@@ -1018,6 +1036,17 @@ export class SetupVendorComponent {
   }
 
   onVendorActiveChange(active: boolean): void {
-    this.vendorActive.set(active === true);
+    const next = active === true;
+    this.vendorActive.set(next);
+    this.syncActiveFieldToForm(next);
+  }
+
+  private syncActiveFieldToForm(active: boolean): void {
+    const patch = setupActivePatchValue(this.formFields(), active);
+    if (!patch) {
+      return;
+    }
+    this.dynamicForm()?.patchValue(patch);
+    this.latestFormValue.update((current) => ({ ...current, ...patch }));
   }
 }
