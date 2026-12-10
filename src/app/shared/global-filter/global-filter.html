@@ -32,7 +32,9 @@
                   [attr.aria-label]="field.label"
                 >
                   <span class="truncate">
-                    <span class="global-filter__select-label">{{ field.label }}:</span>
+                    @if (!field.standaloneSelect) {
+                      <span class="global-filter__select-label">{{ field.label }}:</span>
+                    }
                     <span
                       class="global-filter__select-value"
                       [class.global-filter__select-value--muted]="!filters()[field.key]"
@@ -88,7 +90,7 @@
                           class="global-filter__option"
                           [class.global-filter__option--selected]="!filters()[field.key]"
                         >
-                          All
+                          {{ field.standaloneSelect ? (field.placeholder || 'All') : 'All' }}
                         </button>
 
                         @for (option of visibleOptions; track option.id ?? option.name) {

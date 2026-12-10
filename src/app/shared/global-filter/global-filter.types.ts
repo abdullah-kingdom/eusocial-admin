@@ -14,6 +14,11 @@ export interface GlobalFilterField {
   placeholder?: string;
   options?: any[];
   loading?: boolean;
+  /**
+   * When true, the select trigger shows only the placeholder / selected value
+   * (e.g. "All statuses") without a "Label:" prefix.
+   */
+  standaloneSelect?: boolean;
   /** Dynamic module endpoint used to identify location fields (states/cities). */
   endpoint?: string;
   labelKey?: string;

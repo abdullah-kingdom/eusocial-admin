@@ -20,6 +20,7 @@ import {
   mapVisibleColumnsToFilterFields,
   pruneFiltersByAllowedKeys,
 } from '../../../../../shared/dynamic-listing/dynamic-listing.helpers';
+import { adaptSetupActiveListingFilters } from '../../shared/setup-active-field.utils';
 import { BulkSelectionState } from '../../../../../shared/dynamic-listing/bulk-selection.state';
 import { loadDynamicDropdownOptions } from '../../../../../shared/dynamic-listing/dynamic-field-options.loader';
 import { ToastrService } from 'ngx-toastr';
@@ -302,9 +303,8 @@ export class SetupUsersListing {
   }
 
   private syncFilterFieldsFromVisibleColumns(columns: DynamicField[]): void {
-    const nextFilterFields = mapVisibleColumnsToFilterFields(
-      columns,
-      this.usersListingFilterOptions,
+    const nextFilterFields = adaptSetupActiveListingFilters(
+      mapVisibleColumnsToFilterFields(columns, this.usersListingFilterOptions),
     );
     const allowedKeys = new Set(nextFilterFields.map((field) => field.key));
     const previousFilterKeys = Object.keys(this.filters);

@@ -1,10 +1,12 @@
 import { DynamicField } from '../../../../interfaces/dynamic-field';
 import {
+  adaptSetupActiveListingFilters,
   applySetupActiveToPayload,
   applySetupActiveToPatchData,
   findSetupActiveField,
   formatSetupActiveValue,
   hideSetupActiveFieldInForm,
+  isSetupActiveCellValue,
   parseSetupActiveValue,
   readSetupActiveFromRecord,
   setupActivePatchValue,
@@ -99,5 +101,35 @@ describe('setup-active-field.utils', () => {
       active: 'true',
     });
     expect(setupActivePatchValue(fields, false)).toEqual({ active: 'false' });
+  });
+
+  it('adapts the Active listing filter into an All statuses select', () => {
+    const adapted = adaptSetupActiveListingFilters([
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'radio',
+        options: [
+          { value: '', name: 'All' },
+          { value: 'true', name: 'Yes' },
+          { value: 'false', name: 'No' },
+        ],
+      },
+    ]);
+
+    expect(adapted[0].type).toBe('select');
+    expect(adapted[0].placeholder).toBe('All statuses');
+    expect(adapted[0].standaloneSelect).toBeTrue();
+    expect(adapted[0].options).toEqual([
+      { id: 'true', name: 'Active', value: 'true' },
+      { id: 'false', name: 'Inactive', value: 'false' },
+    ]);
+  });
+
+  it('resolves Active cell values from the record field', () => {
+    const field = activeField();
+    expect(isSetupActiveCellValue({ active: 'true' }, field)).toBeTrue();
+    expect(isSetupActiveCellValue({ active: 'false' }, field)).toBeFalse();
+    expect(isSetupActiveCellValue({ is_active: true }, field)).toBeTrue();
   });
 });

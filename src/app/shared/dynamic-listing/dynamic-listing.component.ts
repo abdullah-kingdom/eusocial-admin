@@ -28,6 +28,10 @@ import {
   splitCommaSeparatedValue,
 } from './dynamic-listing.helpers';
 import { BulkSelectionState, toNumericIds } from './bulk-selection.state';
+import {
+  isSetupActiveCellValue,
+  isSetupActiveField,
+} from '../../tenant/pages/setup/shared/setup-active-field.utils';
 
 @Component({
   selector: 'app-dynamic-listing',
@@ -43,6 +47,8 @@ export class DynamicListingComponent {
   readonly getRecordTrackId = getRecordTrackId;
   readonly getListingBadgeClass = getListingBadgeClass;
   readonly splitCommaSeparatedValue = splitCommaSeparatedValue;
+  readonly isSetupActiveField = isSetupActiveField;
+  readonly isSetupActiveCellValue = isSetupActiveCellValue;
 
   readonly columnModalOpen = signal(false);
   readonly columnModalSearch = signal('');

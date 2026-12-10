@@ -1,4 +1,5 @@
 import { DynamicField, DynamicFormValue } from '../../../../interfaces/dynamic-field';
+import { GlobalFilterField, GlobalFilterOption } from '../../../../shared/global-filter/global-filter.types';
 
 /** Form Builder Active field used by Setup User / Item / Vendor fill forms. */
 export function isSetupActiveField(field: DynamicField | null | undefined): boolean {
@@ -19,6 +20,84 @@ export function isSetupActiveField(field: DynamicField | null | undefined): bool
   }
 
   return false;
+}
+
+/** Listing / filter field shaped like the Form Builder Active field. */
+export function isSetupActiveListingField(field: {
+  key?: string;
+  id?: string;
+  name?: string;
+  label?: string;
+} | null | undefined): boolean {
+  if (!field) {
+    return false;
+  }
+
+  const key = String(field.key ?? field.id ?? field.name ?? '')
+    .trim()
+    .toLowerCase();
+  const label = String(field.label ?? '').trim().toLowerCase();
+
+  if (key.includes('is_active')) {
+    return true;
+  }
+
+  return label === 'active' || label === 'is active';
+}
+
+/** Resolve whether a listing cell represents Active for the Form Builder Active field. */
+export function isSetupActiveCellValue(
+  record: Record<string, unknown>,
+  field: DynamicField,
+): boolean {
+  const candidates = [record[field.name], record[field.id], record['is_active']];
+  for (const candidate of candidates) {
+    if (candidate !== undefined && candidate !== null && candidate !== '') {
+      return parseSetupActiveValue(candidate);
+    }
+  }
+  return false;
+}
+
+/**
+ * Convert the Active radio filter into the listing "All statuses" select
+ * without changing the filter key or option values sent to the API.
+ */
+export function adaptSetupActiveListingFilters(
+  fields: GlobalFilterField[],
+): GlobalFilterField[] {
+  return fields.map((field) => {
+    if (!isSetupActiveListingField(field)) {
+      return field;
+    }
+
+    const options: GlobalFilterOption[] = [];
+    for (const option of field.options || []) {
+      const value = option?.value ?? option?.id;
+      if (value === '' || value == null) {
+        continue;
+      }
+      const active = parseSetupActiveValue(value);
+      options.push({
+        id: value as string | number,
+        name: active ? 'Active' : 'Inactive',
+        value,
+      });
+    }
+
+    const unique = new Map<string, GlobalFilterOption>();
+    for (const option of options) {
+      unique.set(String(option.id ?? option.value), option);
+    }
+
+    return {
+      ...field,
+      type: 'select',
+      placeholder: 'All statuses',
+      standaloneSelect: true,
+      options: [...unique.values()],
+    };
+  });
 }
 
 export function findSetupActiveField(

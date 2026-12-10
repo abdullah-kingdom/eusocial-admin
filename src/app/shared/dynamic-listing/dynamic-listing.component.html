@@ -176,6 +176,23 @@
                         <p class="truncate text-sm text-[#6B7280]">{{ record['email'] || '—' }}</p>
                       </div>
                     </div>
+                  } @else if (isModern() && isSetupActiveField(field)) {
+                    @if (isSetupActiveCellValue(record, field)) {
+                      <span
+                        class="inline-flex items-center gap-1 rounded-full border border-[#B4C01A] bg-[#F6F9D3] px-[10px] py-[5px] text-xs font-bold text-[#000000]"
+                      >
+                      <svg width="9" height="7" viewBox="0 0 9 7" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M8.5 0.5L3 6L0.5 3.5" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+                      </svg>
+                        Active
+                      </span>
+                    } @else {
+                      <span
+                        class="inline-flex items-center rounded-full border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 py-1 text-xs font-medium text-[#6B7280]"
+                      >
+                        Inactive
+                      </span>
+                    }
                   } @else {
                     @switch (field.type) {
                     @case ('image') {
