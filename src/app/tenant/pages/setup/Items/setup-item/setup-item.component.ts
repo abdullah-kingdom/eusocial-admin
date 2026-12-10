@@ -60,6 +60,14 @@ import {
   readSetupActiveFromRecord,
   setupActivePatchValue,
 } from '../../shared/setup-active-field.utils';
+import {
+  applySetupReportingGroupToPatchData,
+  applySetupReportingGroupToPayload,
+  hideSetupReportingGroupFieldInForm,
+  isSetupReportingGroupField,
+  readSetupReportingGroupFromRecord,
+  setupReportingGroupPatchValue,
+} from '../../shared/setup-reporting-group-field.utils';
 
 /** Query param marking the browser-history entry of the open Form Builder. */
 const FORM_BUILDER_QUERY_PARAM = 'formBuilder';
@@ -301,25 +309,24 @@ export class SetupItemComponent {
       return;
     }
 
-    // Keep the Form Builder Active field in sync with the header toggle before validate/submit.
+    // Keep Form Builder fields in sync with header controls before validate/submit.
     this.syncActiveFieldToForm(this.itemActive());
+    this.syncReportingGroupFieldToForm(this.selectedReportingCategoryId());
 
     if (!form.validate()) {
       this.toastr.error('Please fill in all required fields.');
       return;
     }
 
-    const formValues = applySetupActiveToPayload(
-      this.mapFormValuesToFieldIds(form.value),
+    const formValues = applySetupReportingGroupToPayload(
+      applySetupActiveToPayload(
+        this.mapFormValuesToFieldIds(form.value),
+        this.formFields(),
+        this.itemActive(),
+      ),
       this.formFields(),
-      this.itemActive(),
+      this.selectedReportingCategoryId(),
     );
-
-    // Include selected Reporting Group category (subgroup) in the payload
-    const categoryId = this.selectedReportingCategoryId();
-    if (categoryId) {
-      formValues['reporting_category_id'] = categoryId;
-    }
 
     const id = this.itemId();
 
@@ -805,7 +812,9 @@ export class SetupItemComponent {
           const previousFields = this.formFields();
           const preservedValues = this.latestFormValue();
           const fillFields = hideSetupActiveFieldInForm(
-            this.enrichReportingGroupFields(fields),
+            hideSetupReportingGroupFieldInForm(
+              this.enrichReportingGroupFields(fields),
+            ),
           );
           this.formFields.set(fillFields);
 
@@ -826,7 +835,12 @@ export class SetupItemComponent {
                 : undefined,
             );
           } else {
-            setTimeout(() => this.syncActiveFieldToForm(this.itemActive()));
+            setTimeout(() => {
+              this.syncActiveFieldToForm(this.itemActive());
+              this.syncReportingGroupFieldToForm(
+                this.selectedReportingCategoryId(),
+              );
+            });
           }
         },
         error: () => {
@@ -853,14 +867,20 @@ export class SetupItemComponent {
 
           this.loadedRecord.set(item);
 
-          // Restore Reporting Group selection from the item's reporting_category_id
-          const categoryId = item['reporting_category_id'] as string | number | undefined;
+          const categoryId = readSetupReportingGroupFromRecord(item, fields);
           if (categoryId) {
-            this.restoreReportingGroupSelection(String(categoryId));
+            this.restoreReportingGroupSelection(categoryId);
+          } else {
+            this.selectedReportingCategoryId.set(null);
+            this.selectedReportingGroupOption.set(null);
           }
 
-          const patchData = applySetupActiveToPatchData(
-            this.buildItemPatchData(item, fields),
+          const patchData = applySetupReportingGroupToPatchData(
+            applySetupActiveToPatchData(
+              this.buildItemPatchData(item, fields),
+              fields,
+              item,
+            ),
             fields,
             item,
           );
@@ -1015,7 +1035,7 @@ export class SetupItemComponent {
     }));
 
     return fields.map((field) => {
-      if (!this.isReportingGroupField(field)) {
+      if (!isSetupReportingGroupField(field)) {
         return field;
       }
 
@@ -1024,19 +1044,6 @@ export class SetupItemComponent {
         options: options as DynamicField['options'],
       };
     });
-  }
-
-  private isReportingGroupField(field: DynamicField): boolean {
-    if (
-      this.reportingGroupService.isReportingGroupsEndpoint(
-        field.optionSource?.endpoint,
-      )
-    ) {
-      return true;
-    }
-
-    const haystack = `${field.name || ''} ${field.label || ''}`.toLowerCase();
-    return /reporting[\s_-]*group/.test(haystack);
   }
 
   readonly showConfirmModal = signal(false);
@@ -1126,6 +1133,15 @@ export class SetupItemComponent {
     this.latestFormValue.update((current) => ({ ...current, ...patch }));
   }
 
+  private syncReportingGroupFieldToForm(categoryId: string | null): void {
+    const patch = setupReportingGroupPatchValue(this.formFields(), categoryId);
+    if (!patch) {
+      return;
+    }
+    this.dynamicForm()?.patchValue(patch);
+    this.latestFormValue.update((current) => ({ ...current, ...patch }));
+  }
+
   /**
    * Load Reporting Groups from the service for the hierarchical dropdown.
    * The service already has localStorage caching and reload logic.
@@ -1139,6 +1155,18 @@ export class SetupItemComponent {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
+        next: () => {
+          const categoryId =
+            this.selectedReportingCategoryId() ??
+            readSetupReportingGroupFromRecord(
+              this.loadedRecord() ?? {},
+              this.formFields(),
+            );
+          if (categoryId) {
+            this.restoreReportingGroupSelection(categoryId);
+            this.syncReportingGroupFieldToForm(categoryId);
+          }
+        },
         error: () => {
           // Service handles empty fallback; we just clear the selection if groups fail.
           this.selectedReportingCategoryId.set(null);
@@ -1166,6 +1194,7 @@ export class SetupItemComponent {
     if (!groupId) {
       this.selectedReportingCategoryId.set(null);
       this.selectedReportingGroupOption.set(null);
+      this.syncReportingGroupFieldToForm(null);
       return;
     }
 
@@ -1185,6 +1214,7 @@ export class SetupItemComponent {
       categoryId: category?.id ?? null,
       categoryName: category?.name ?? null,
     });
+    this.syncReportingGroupFieldToForm(categoryId);
 
     this.reportingGroupDropdownOpen.set(false);
   }
@@ -1228,28 +1258,29 @@ export class SetupItemComponent {
   });
 
   /**
-   * Restore the Reporting Group selection from an existing item's
-   * reporting_category_id. Looks up the category across all groups and
-   * populates the dropdown state.
+   * Restore the Reporting Group selection from a saved category id.
+   * Looks up the category across all groups and populates the dropdown state.
    */
   private restoreReportingGroupSelection(categoryId: string): void {
+    this.selectedReportingCategoryId.set(categoryId);
+
     for (const group of this.reportingGroupService.groups()) {
       const category = group.categories.find((c) => c.id === categoryId);
       if (category) {
-        this.selectedReportingCategoryId.set(categoryId);
         this.selectedReportingGroupOption.set({
           groupId: group.id,
           groupName: group.name,
           categoryId: category.id,
           categoryName: category.name,
         });
+        this.syncReportingGroupFieldToForm(categoryId);
         return;
       }
     }
 
-    // Category not found in current groups (may have been deleted)
-    this.selectedReportingCategoryId.set(null);
+    // Groups may still be loading, or the category was deleted.
     this.selectedReportingGroupOption.set(null);
+    this.syncReportingGroupFieldToForm(categoryId);
   }
 
 }
