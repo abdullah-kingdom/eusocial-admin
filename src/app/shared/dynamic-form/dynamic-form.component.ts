@@ -1825,8 +1825,10 @@ export class DynamicFormComponent implements OnDestroy {
   }
 
   isFullWidthField(field: DynamicField): boolean {
-    if (this.honorFieldWidth() && this.isSectionedLayout()) {
-      return false;
+    // Setup User / Item / Vendor: every field uses its Form Builder width
+    // (1/3, 1/2, full), including Image. Repeaters still span the row.
+    if (this.honorFieldWidth()) {
+      return this.isRuntimeRepeaterField(field);
     }
 
     return (
@@ -1838,6 +1840,16 @@ export class DynamicFormComponent implements OnDestroy {
       // Repeater instances wrap across the row; keep the parent shell full-width.
       this.isRuntimeRepeaterField(field)
     );
+  }
+
+  /** Compact Image drop-zone used on Setup User / Item / Vendor fill forms. */
+  useCompactImageUpload(): boolean {
+    return this.honorFieldWidth();
+  }
+
+  /** 12-col width units from Form Builder (Setup modules and sectioned layouts). */
+  usesStoredFieldWidth(): boolean {
+    return this.honorFieldWidth() || this.isSectionedLayout();
   }
 
   /** Snap DynamicField width to Form Template Width-in-row units (4 / 6 / 12). */

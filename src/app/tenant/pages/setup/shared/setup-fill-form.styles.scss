@@ -81,6 +81,19 @@
     color: #161616;
   }
 
+  /* Image field: keep the drop zone inside the Form Builder column width. */
+  ::ng-deep .field-shell:has(.image-field--compact) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  ::ng-deep .image-field--compact,
+  ::ng-deep .image-field--compact .upload-zone--compact {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
   ::ng-deep .dynamic-control {
     border-radius: 0.5rem;
     border-color: #e5e7eb;

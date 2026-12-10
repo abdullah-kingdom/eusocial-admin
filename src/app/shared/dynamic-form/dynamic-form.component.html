@@ -11,9 +11,9 @@
 >
   <div
     class="grid grid-cols-1 gap-4 md:gap-5"
-    [class.md:grid-cols-2]="!typeformMode() && !isSectionedLayout()"
+    [class.md:grid-cols-2]="!typeformMode() && !usesStoredFieldWidth()"
     [class.md:grid-cols-1]="typeformMode()"
-    [class.md:grid-cols-12]="isSectionedLayout()"
+    [class.md:grid-cols-12]="usesStoredFieldWidth()"
   >
     @for (item of layoutItems(); track item.key) {
       @if (item.kind === 'heading') {
@@ -27,16 +27,16 @@
         @let field = item.field;
         @if (isFieldVisible(field) && shouldRenderField(field)) {
         <div
-          [class.col-span-2]="typeformMode() || (!isSectionedLayout() && isFullWidthField(field))"
-          [class.col-span-full]="isSectionedLayout() && isFullWidthField(field)"
-          [class.md:col-span-4]="isSectionedLayout() && !isFullWidthField(field) && fieldWidthUnits(field) === 4"
-          [class.md:col-span-6]="isSectionedLayout() && !isFullWidthField(field) && fieldWidthUnits(field) === 6"
-          [class.md:col-span-12]="isSectionedLayout() && !isFullWidthField(field) && fieldWidthUnits(field) === 12"
+          [class.col-span-2]="typeformMode() || (!usesStoredFieldWidth() && isFullWidthField(field))"
+          [class.col-span-full]="usesStoredFieldWidth() && isFullWidthField(field)"
+          [class.md:col-span-4]="usesStoredFieldWidth() && !isFullWidthField(field) && fieldWidthUnits(field) === 4"
+          [class.md:col-span-6]="usesStoredFieldWidth() && !isFullWidthField(field) && fieldWidthUnits(field) === 6"
+          [class.md:col-span-12]="usesStoredFieldWidth() && !isFullWidthField(field) && fieldWidthUnits(field) === 12"
           [class.rf-row-start]="isSectionedLayout() && item.rowStart"
           class="field-shell"
         >
           <div class="form-group">
-          @if (field.type !== 'image' && !typeformMode() && !isRuntimeRepeaterField(field)) {
+          @if ((field.type !== 'image' || useCompactImageUpload()) && !typeformMode() && !isRuntimeRepeaterField(field)) {
             <label class="field-label" [attr.for]="field.id">
               {{ field.label }}
               @if (isFieldRequired(field)) {
@@ -909,18 +909,22 @@
             }
 
             @case ('image') {
-              <div class="image-field">
-                <div class="image-field-header">
-                  <p class="image-field-title">
-                    {{ field.label }}
-                    @if (isFieldRequired(field)) {
-                      <span class="field-required">*</span>
+              <div class="image-field" [class.image-field--compact]="useCompactImageUpload()">
+                @if (!useCompactImageUpload()) {
+                  <div class="image-field-header">
+                    <p class="image-field-title">
+                      {{ field.label }}
+                      @if (isFieldRequired(field)) {
+                        <span class="field-required">*</span>
+                      }
+                    </p>
+                    @if (field.placeholder) {
+                      <p class="image-field-help">{{ field.placeholder }}</p>
                     }
-                  </p>
-                  @if (field.placeholder) {
-                    <p class="image-field-help">{{ field.placeholder }}</p>
-                  }
-                </div>
+                  </div>
+                } @else if (field.placeholder) {
+                  <p class="image-field-help">{{ field.placeholder }}</p>
+                }
 
                 @if (getReferenceImages(field).length) {
                   <section class="image-reference-section" aria-label="Reference images">
@@ -944,17 +948,23 @@
                   </section>
                 }
 
-                <section class="image-answer-section" aria-label="Your upload">
-                  <div class="image-section-heading">
-                    <h4>Upload Your Image{{ isImageMultiple(field) ? 's' : '' }}</h4>
-                    <p>
-                      @if (isImageMultiple(field)) {
-                        Up to {{ getImageMaxFiles(field) }} images · JPG, JPEG, PNG, GIF, WEBP (max 5MB)
-                      } @else {
-                        Click to upload — JPG, JPEG, PNG, GIF, WEBP (max 5MB)
-                      }
-                    </p>
-                  </div>
+                <section
+                  class="image-answer-section"
+                  [class.image-answer-section--compact]="useCompactImageUpload()"
+                  aria-label="Your upload"
+                >
+                  @if (!useCompactImageUpload()) {
+                    <div class="image-section-heading">
+                      <h4>Upload Your Image{{ isImageMultiple(field) ? 's' : '' }}</h4>
+                      <p>
+                        @if (isImageMultiple(field)) {
+                          Up to {{ getImageMaxFiles(field) }} images · JPG, JPEG, PNG, GIF, WEBP (max 5MB)
+                        } @else {
+                          Click to upload — JPG, JPEG, PNG, GIF, WEBP (max 5MB)
+                        }
+                      </p>
+                    </div>
+                  }
 
                   <input
                     #imgInput
@@ -975,20 +985,30 @@
                       role="button"
                       tabindex="0"
                       class="upload-zone"
+                      [class.upload-zone--compact]="useCompactImageUpload()"
                       [class.upload-zone--disabled]="!canAddAnswerImages(field)"
                       [class.border-red-400]="getErrorMessage(field)"
                       [class.bg-red-50]="getErrorMessage(field)"
                     >
-                      <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                        <path stroke-linecap="round" stroke-linejoin="round"
-                          d="M12 16.5v-9m0 0-3 3m3-3 3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.338-1.382A4.501 4.501 0 0 1 17.25 19.5H6.75Z" />
-                      </svg>
-                      <p class="upload-title">
-                        {{ imageUploading()[field.name] ? 'Uploading…' : 'Upload / Drag & Drop' }}
-                      </p>
-                      <p class="upload-hint">
-                        {{ getAnswerImages(field).length }} / {{ getImageMaxFiles(field) }} selected
-                      </p>
+                      @if (useCompactImageUpload()) {
+                        <svg class="upload-icon upload-icon--compact" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5" />
+                        </svg>
+                        <p class="upload-title upload-title--compact">
+                          {{ imageUploading()[field.name] ? 'Uploading…' : 'Drop an image or browse' }}
+                        </p>
+                      } @else {
+                        <svg class="upload-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                          <path stroke-linecap="round" stroke-linejoin="round"
+                            d="M12 16.5v-9m0 0-3 3m3-3 3 3M6.75 19.5a4.5 4.5 0 0 1-1.41-8.775 5.25 5.25 0 0 1 10.338-1.382A4.501 4.501 0 0 1 17.25 19.5H6.75Z" />
+                        </svg>
+                        <p class="upload-title">
+                          {{ imageUploading()[field.name] ? 'Uploading…' : 'Upload / Drag & Drop' }}
+                        </p>
+                        <p class="upload-hint">
+                          {{ getAnswerImages(field).length }} / {{ getImageMaxFiles(field) }} selected
+                        </p>
+                      }
                     </div>
                   }
 
