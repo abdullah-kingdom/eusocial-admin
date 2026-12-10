@@ -7,6 +7,17 @@ export interface GlobalFilterOption {
   value?: unknown;
 }
 
+export interface GlobalFilterHierarchicalChild {
+  id: string;
+  name: string;
+}
+
+export interface GlobalFilterHierarchicalGroup {
+  id: string;
+  name: string;
+  children: GlobalFilterHierarchicalChild[];
+}
+
 export interface GlobalFilterField {
   key: string;
   label: string;
@@ -19,6 +30,11 @@ export interface GlobalFilterField {
    * (e.g. "All statuses") without a "Label:" prefix.
    */
   standaloneSelect?: boolean;
+  /**
+   * Parent/child options for `hierarchicalSelect` filters
+   * (e.g. Reporting Group → Subgroup).
+   */
+  hierarchicalGroups?: GlobalFilterHierarchicalGroup[];
   /** Dynamic module endpoint used to identify location fields (states/cities). */
   endpoint?: string;
   labelKey?: string;

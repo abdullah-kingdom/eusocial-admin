@@ -1,4 +1,20 @@
 import { DynamicField, DynamicFormValue } from '../../../../interfaces/dynamic-field';
+import { ReportingGroup } from '../../../../interfaces/reporting-group';
+import {
+  GlobalFilterField,
+  GlobalFilterOption,
+} from '../../../../shared/global-filter/global-filter.types';
+
+export interface SetupReportingGroupHierarchicalChild {
+  id: string;
+  name: string;
+}
+
+export interface SetupReportingGroupHierarchicalGroup {
+  id: string;
+  name: string;
+  children: SetupReportingGroupHierarchicalChild[];
+}
 
 /** Form Builder Reporting Group field used by Setup Item fill forms. */
 export function isSetupReportingGroupField(
@@ -21,6 +37,34 @@ export function isSetupReportingGroupField(
   }
 
   return /reporting[\s_-]*group/.test(`${name} ${label}`);
+}
+
+/** Listing / filter field shaped like the Form Builder Reporting Group field. */
+export function isSetupReportingGroupListingField(field: {
+  key?: string;
+  id?: string;
+  name?: string;
+  label?: string;
+  endpoint?: string | null;
+} | null | undefined): boolean {
+  if (!field) {
+    return false;
+  }
+
+  if (isReportingGroupsEndpoint(field.endpoint)) {
+    return true;
+  }
+
+  const key = String(field.key ?? field.id ?? field.name ?? '')
+    .trim()
+    .toLowerCase();
+  const label = String(field.label ?? '').trim().toLowerCase();
+
+  if (key.includes('reporting_group')) {
+    return true;
+  }
+
+  return /reporting[\s_-]*group/.test(`${key} ${label}`);
 }
 
 export function findSetupReportingGroupField(
@@ -173,6 +217,138 @@ export function setupReportingGroupPatchValue(
   return {
     [field.name]: formatSetupReportingGroupControlValue(field, categoryId),
   };
+}
+
+/** Flattened category options: label = "Group / Subgroup", value = category id. */
+export function buildSetupReportingGroupCategoryOptions(
+  groups: readonly ReportingGroup[],
+): GlobalFilterOption[] {
+  const options: GlobalFilterOption[] = [];
+
+  for (const group of groups) {
+    for (const category of group.categories) {
+      options.push({
+        id: category.id,
+        name: `${group.name} / ${category.name}`,
+        label: `${group.name} / ${category.name}`,
+        value: category.id,
+      });
+    }
+  }
+
+  return options;
+}
+
+export function buildSetupReportingGroupHierarchicalGroups(
+  groups: readonly ReportingGroup[],
+): SetupReportingGroupHierarchicalGroup[] {
+  return groups.map((group) => ({
+    id: group.id,
+    name: group.name,
+    children: group.categories.map((category) => ({
+      id: category.id,
+      name: category.name,
+    })),
+  }));
+}
+
+/** Resolve a saved category id to "Group / Subgroup", or null when unavailable. */
+export function resolveSetupReportingGroupDisplayLabel(
+  value: unknown,
+  groups: readonly ReportingGroup[],
+): string | null {
+  const categoryId = parseSetupReportingGroupValue(value);
+  if (!categoryId) {
+    return null;
+  }
+
+  for (const group of groups) {
+    const category = group.categories.find(
+      (item) => String(item.id) === categoryId,
+    );
+    if (category) {
+      return `${group.name} / ${category.name}`;
+    }
+  }
+
+  return null;
+}
+
+/** Enrich Form Builder fields so listing cells resolve IDs to Group / Subgroup labels. */
+export function enrichSetupReportingGroupListingFields(
+  fields: DynamicField[],
+  groups: readonly ReportingGroup[],
+): DynamicField[] {
+  const options = buildSetupReportingGroupCategoryOptions(groups).map(
+    (option) => ({
+      label: String(option.label ?? option.name ?? ''),
+      value: option.value ?? option.id,
+    }),
+  );
+
+  return fields.map((field) =>
+    isSetupReportingGroupField(field)
+      ? { ...field, options: options as DynamicField['options'] }
+      : field,
+  );
+}
+
+/**
+ * Replace raw Reporting Group IDs in a listing row with "Group / Subgroup".
+ * Missing names become empty so the listing shows "—" instead of an ID.
+ */
+export function applySetupReportingGroupListingDisplay(
+  record: Record<string, unknown>,
+  fields: readonly DynamicField[],
+  groups: readonly ReportingGroup[],
+): Record<string, unknown> {
+  const field = findSetupReportingGroupField(fields);
+  if (!field) {
+    return record;
+  }
+
+  const raw =
+    record[field.name] ??
+    record[getSetupReportingGroupFieldKey(field)] ??
+    record['reporting_category_id'] ??
+    record['reporting_group_id'];
+  const categoryId = parseSetupReportingGroupValue(raw);
+
+  if (!categoryId) {
+    return record;
+  }
+
+  const label = resolveSetupReportingGroupDisplayLabel(categoryId, groups);
+  return {
+    ...record,
+    [field.name]: label ?? '',
+  };
+}
+
+/**
+ * Convert the Reporting Group filter into a hierarchical Group / Subgroup select
+ * without changing the filter key or category-id values sent to the API.
+ */
+export function adaptSetupReportingGroupListingFilters(
+  fields: GlobalFilterField[],
+  groups: readonly ReportingGroup[],
+): GlobalFilterField[] {
+  const hierarchicalGroups = buildSetupReportingGroupHierarchicalGroups(groups);
+  const options = buildSetupReportingGroupCategoryOptions(groups);
+
+  return fields.map((field) => {
+    if (!isSetupReportingGroupListingField(field)) {
+      return field;
+    }
+
+    return {
+      ...field,
+      type: 'hierarchicalSelect',
+      placeholder: 'Choose a group',
+      hierarchicalGroups,
+      options,
+    };
+  });
 }
 
 function isReportingGroupsEndpoint(endpoint?: string | null): boolean {

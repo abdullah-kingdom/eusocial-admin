@@ -1,5 +1,8 @@
 import { DynamicField } from '../../../../interfaces/dynamic-field';
+import { ReportingGroup } from '../../../../interfaces/reporting-group';
 import {
+  adaptSetupReportingGroupListingFilters,
+  applySetupReportingGroupListingDisplay,
   applySetupReportingGroupToPatchData,
   applySetupReportingGroupToPayload,
   findSetupReportingGroupField,
@@ -7,6 +10,7 @@ import {
   hideSetupReportingGroupFieldInForm,
   parseSetupReportingGroupValue,
   readSetupReportingGroupFromRecord,
+  resolveSetupReportingGroupDisplayLabel,
   setupReportingGroupPatchValue,
 } from './setup-reporting-group-field.utils';
 
@@ -119,5 +123,84 @@ describe('setup-reporting-group-field.utils', () => {
     expect(setupReportingGroupPatchValue([reportingGroupField()], null)).toEqual({
       reporting_group: '',
     });
+  });
+
+  it('resolves listing labels and adapts the hierarchical filter', () => {
+    const groups: ReportingGroup[] = [
+      {
+        id: 'g1',
+        name: 'Product Specific Items',
+        categories: [
+          { id: '4', name: 'Dairy', items: [] },
+          { id: '5', name: 'Meat', items: [] },
+        ],
+        createdAt: '',
+        updatedAt: '',
+      },
+    ];
+
+    expect(resolveSetupReportingGroupDisplayLabel('4', groups)).toBe(
+      'Product Specific Items / Dairy',
+    );
+    expect(resolveSetupReportingGroupDisplayLabel('99', groups)).toBeNull();
+
+    expect(
+      applySetupReportingGroupListingDisplay(
+        { reporting_group: '5' },
+        [reportingGroupField()],
+        groups,
+      ),
+    ).toEqual({
+      reporting_group: 'Product Specific Items / Meat',
+    });
+
+    expect(
+      applySetupReportingGroupListingDisplay(
+        { reporting_group: '99' },
+        [reportingGroupField()],
+        groups,
+      ),
+    ).toEqual({
+      reporting_group: '',
+    });
+
+    const adapted = adaptSetupReportingGroupListingFilters(
+      [
+        {
+          key: 'reporting_group',
+          label: 'Reporting Group',
+          type: 'select',
+          options: [{ id: '4', name: '4' }],
+        },
+      ],
+      groups,
+    );
+
+    expect(adapted[0].type).toBe('hierarchicalSelect');
+    expect(adapted[0].placeholder).toBe('Choose a group');
+    expect(adapted[0].hierarchicalGroups).toEqual([
+      {
+        id: 'g1',
+        name: 'Product Specific Items',
+        children: [
+          { id: '4', name: 'Dairy' },
+          { id: '5', name: 'Meat' },
+        ],
+      },
+    ]);
+    expect(adapted[0].options).toEqual([
+      {
+        id: '4',
+        name: 'Product Specific Items / Dairy',
+        label: 'Product Specific Items / Dairy',
+        value: '4',
+      },
+      {
+        id: '5',
+        name: 'Product Specific Items / Meat',
+        label: 'Product Specific Items / Meat',
+        value: '5',
+      },
+    ]);
   });
 });

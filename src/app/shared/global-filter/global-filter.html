@@ -5,7 +5,7 @@
         <div
           class="global-filter__field"
           [class.global-filter__field--text]="!field.type || field.type === 'text' || field.type === 'number'"
-          [class.global-filter__field--select]="field.type === 'select'"
+          [class.global-filter__field--select]="field.type === 'select' || field.type === 'hierarchicalSelect'"
           [class.global-filter__field--options]="field.type === 'radio' || field.type === 'checkbox'"
         >
           @if (field.type === 'radio' || field.type === 'checkbox') {
@@ -15,6 +15,134 @@
           }
 
           @switch (field.type) {
+            @case ('hierarchicalSelect') {
+              <div
+                class="global-filter__dropdown relative"
+                appDropdownPanel
+                #hierarchicalDropdown="dropdownPanel"
+                [dropdownId]="field.key"
+                [dropdownGroup]="filterDropdownGroup"
+              >
+                <button
+                  type="button"
+                  (click)="hierarchicalDropdown.toggle($event)"
+                  class="global-filter__control global-filter__control--select"
+                  [class.global-filter__control--open]="hierarchicalDropdown.isOpen"
+                  [attr.aria-expanded]="hierarchicalDropdown.isOpen"
+                  [attr.aria-label]="field.label"
+                >
+                  <span class="truncate">
+                    <span class="global-filter__select-label">{{ field.label }}:</span>
+                    <span
+                      class="global-filter__select-value"
+                      [class.global-filter__select-value--muted]="!filters()[field.key]"
+                    >
+                      {{
+                        filters()[field.key]
+                          ? getSelectedOptionLabel(field)
+                          : field.placeholder || 'Choose a group'
+                      }}
+                    </span>
+                  </span>
+                  <svg
+                    class="h-3.5 w-3.5 shrink-0 text-[#9CA3AF] transition-transform duration-150"
+                    [class.rotate-180]="hierarchicalDropdown.isOpen"
+                    viewBox="0 0 12 8"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M1 1.5L6 6.5L11 1.5"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </button>
+
+                @if (hierarchicalDropdown.isOpen) {
+                  <div
+                    class="absolute left-0 top-full z-50 mt-1 w-full min-w-[320px] max-h-80 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white shadow-lg"
+                    (click)="$event.stopPropagation()"
+                  >
+                    <button
+                      type="button"
+                      (click)="selectOption(field)"
+                      class="global-filter__option w-full"
+                      [class.global-filter__option--selected]="!filters()[field.key]"
+                    >
+                      All
+                    </button>
+
+                    @if (!(field.hierarchicalGroups?.length)) {
+                      <div class="px-4 py-6 text-center text-sm text-[#6B7280]">
+                        No reporting groups available
+                      </div>
+                    } @else {
+                      @for (group of field.hierarchicalGroups; track group.id) {
+                        <div class="border-b border-gray-100 last:border-b-0">
+                          <div
+                            class="flex w-full items-center gap-2 px-3.5 py-2.5 text-sm font-medium text-[#161616]"
+                          >
+                            <svg
+                              class="h-4 w-4 shrink-0 text-[#FF9015]"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              aria-hidden="true"
+                            >
+                              <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                d="M2.25 7.125C2.25 6.504 2.754 6 3.375 6h6.619l1.026-5.63a1.125 1.125 0 0 1 2.21 0l1.026 5.63h6.619c.621 0 1.125.504 1.125 1.125v2.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125v-1.125c0-.621.504-1.125 1.125-1.125h-6.619l-1.026 5.63a1.125 1.125 0 0 1-2.21 0l-1.026-5.63H3.375c-.621 0-1.125.504-1.125 1.125v2.25c0 .621.504 1.125 1.125 1.125h2.25a1.125 1.125 0 0 1 1.125-1.125v-1.125Z"
+                              />
+                            </svg>
+                            <span class="truncate">{{ group.name }}</span>
+                            @if (group.children.length > 0) {
+                              <span class="ml-auto text-xs text-[#9CA3AF]">
+                                {{ group.children.length }}
+                              </span>
+                            }
+                          </div>
+
+                          @if (group.children.length > 0) {
+                            <div class="border-t border-gray-100 bg-gray-50">
+                              @for (child of group.children; track child.id) {
+                                <button
+                                  type="button"
+                                  class="flex w-full items-center gap-2 px-3.5 py-2 pl-9 text-sm text-[#374151] transition-colors hover:bg-[#F3F4F6]"
+                                  [class.bg-[#FFF7ED]]="filters()[field.key] == child.id"
+                                  (click)="selectHierarchicalChild(field, group, child)"
+                                >
+                                  <svg
+                                    class="h-3.5 w-3.5 shrink-0 text-[#9CA3AF]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="1.8"
+                                    aria-hidden="true"
+                                  >
+                                    <path
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"
+                                      d="M6 4v8a4 4 0 0 0 4 4h8"
+                                    />
+                                  </svg>
+                                  <span class="truncate">{{ child.name }}</span>
+                                </button>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+
             @case ('select') {
               <div
                 class="global-filter__dropdown relative"
@@ -236,7 +364,9 @@
         <span class="global-filter__chip">
           <span class="global-filter__chip-key">{{ field.label }}:</span>
           <span>{{
-            field.type === 'select' ? getSelectedOptionLabel(field) : filters()[field.key]
+            field.type === 'select' || field.type === 'hierarchicalSelect'
+              ? getSelectedOptionLabel(field)
+              : filters()[field.key]
           }}</span>
         </span>
       }

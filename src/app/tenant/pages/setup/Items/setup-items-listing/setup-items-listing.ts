@@ -10,6 +10,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { TenantItemService } from '../../../../../services/tenant-item.service';
+import { ReportingGroupService } from '../../../../../services/reporting-group.service';
 import { environment } from '../../../../../../environments/environment.prod';
 import { FormStorageService } from '../../../../forms/services/form-storage.service';
 import { normalizeFieldOrder } from '../../../../form-builder/utils/form-field.factory';
@@ -21,6 +22,11 @@ import {
   pruneFiltersByAllowedKeys,
 } from '../../../../../shared/dynamic-listing/dynamic-listing.helpers';
 import { adaptSetupActiveListingFilters } from '../../shared/setup-active-field.utils';
+import {
+  adaptSetupReportingGroupListingFilters,
+  applySetupReportingGroupListingDisplay,
+  enrichSetupReportingGroupListingFields,
+} from '../../shared/setup-reporting-group-field.utils';
 import { BulkSelectionState } from '../../../../../shared/dynamic-listing/bulk-selection.state';
 import { loadDynamicDropdownOptions } from '../../../../../shared/dynamic-listing/dynamic-field-options.loader';
 import { ToastrService } from 'ngx-toastr';
@@ -38,6 +44,7 @@ const ITEMS_LISTING_FILTER_EXCLUDE_TYPES: DynamicFieldType[] = ['image'];
 })
 export class SetupItemsListing {
   private readonly itemService = inject(TenantItemService);
+  private readonly reportingGroupService = inject(ReportingGroupService);
   private readonly toastr = inject(ToastrService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -51,10 +58,16 @@ export class SetupItemsListing {
 
   readonly items = signal<Record<string, unknown>[]>([]);
   readonly formFields = signal<DynamicField[]>([]);
+  readonly reportingGroups = this.reportingGroupService.groups;
   readonly displayItems = computed(() => {
     const fields = this.formFields();
+    const groups = this.reportingGroups();
     return this.items().map((record) =>
-      this.mapRecordToFieldNames(record, fields),
+      applySetupReportingGroupListingDisplay(
+        this.mapRecordToFieldNames(record, fields),
+        fields,
+        groups,
+      ),
     );
   });
   readonly filterFields = signal<GlobalFilterField[]>([]);
@@ -95,6 +108,7 @@ export class SetupItemsListing {
   readonly pageSizeValue = computed(() => this.pageSize());
 
   ngOnInit(): void {
+    this.loadReportingGroups();
     this.loadFormFields();
     this.loadItems(this.page());
   }
@@ -246,6 +260,29 @@ export class SetupItemsListing {
     this.loadItems(this.page());
   }
 
+  private loadReportingGroups(): void {
+    this.reportingGroupService
+      .loadGroups()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.formFields.update((fields) =>
+            enrichSetupReportingGroupListingFields(
+              fields,
+              this.reportingGroups(),
+            ),
+          );
+          this.syncFilterFieldsFromVisibleColumns(
+            getVisibleColumns(
+              this.formFields(),
+              this.columnStorageKey,
+              this.defaultVisibleCount,
+            ),
+          );
+        },
+      });
+  }
+
   private loadFormFields(): void {
     this.formStorageService
       .loadForm('items')
@@ -257,7 +294,10 @@ export class SetupItemsListing {
             return;
           }
 
-          const fields = normalizeFieldOrder(res.fields || []) as DynamicField[];
+          const fields = enrichSetupReportingGroupListingFields(
+            normalizeFieldOrder(res.fields || []) as DynamicField[],
+            this.reportingGroups(),
+          );
 
           this.formFields.set(fields);
 
@@ -291,16 +331,24 @@ export class SetupItemsListing {
     loadDynamicDropdownOptions(this.formStorageService, columns)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
-        // Options are mutated in place on the field objects. Emit a new array
-        // reference so the OnPush listing re-renders and shows labels, not IDs.
-        this.formFields.update((fields) => [...fields]);
+        // Options are mutated in place on the field objects. Re-apply Reporting
+        // Group labels so listing/filter keep Group / Subgroup names, not IDs.
+        this.formFields.update((fields) =>
+          enrichSetupReportingGroupListingFields(
+            [...fields],
+            this.reportingGroups(),
+          ),
+        );
         this.syncFilterFieldsFromVisibleColumns(columns);
       });
   }
 
   private syncFilterFieldsFromVisibleColumns(columns: DynamicField[]): void {
-    const nextFilterFields = adaptSetupActiveListingFilters(
-      mapVisibleColumnsToFilterFields(columns, this.itemsListingFilterOptions),
+    const nextFilterFields = adaptSetupReportingGroupListingFilters(
+      adaptSetupActiveListingFilters(
+        mapVisibleColumnsToFilterFields(columns, this.itemsListingFilterOptions),
+      ),
+      this.reportingGroups(),
     );
     const allowedKeys = new Set(nextFilterFields.map((field) => field.key));
     const previousFilterKeys = Object.keys(this.filters);
