@@ -94,7 +94,25 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         icon: 'calendar',
         fields: [{ type: 'checkbox', label: 'Delivery days', config: { options: weekdayOptions } }],
       },
-      { key: 'ordering_method', label: 'Ordering method', icon: 'send', fields: [{ type: 'select', label: 'Ordering method' }] },
+      {
+        key: 'ordering_method',
+        label: 'Ordering method',
+        icon: 'send',
+        fields: [
+          {
+            type: 'select',
+            label: 'Ordering method',
+            config: {
+              selectionType: 'multi',
+              options: [
+                { label: 'Phone Call', value: 'Phone Call' },
+                { label: 'Online Portal', value: 'Online Portal' },
+                { label: 'Email', value: 'Email' },
+              ],
+            },
+          },
+        ],
+      },
       { key: 'minimum_order', label: 'Minimum order', icon: 'money', fields: [{ type: 'price', label: 'Minimum order' }] },
       { key: 'lead_times', label: 'Lead times', icon: 'clock', fields: [{ type: 'text', label: 'Lead times' }] },
       { key: 'shipping_rules', label: 'Shipping rules', icon: 'truck', fields: [{ type: 'textarea', label: 'Shipping rules' }] },
