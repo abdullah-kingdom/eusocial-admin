@@ -53,6 +53,13 @@ import {
   applyComplianceAllergenMultiSelect,
   ITEM_MODULE_FIELD_GROUPS,
 } from '../../shared/module-fields/item-module-fields';
+import {
+  applySetupActiveToPatchData,
+  applySetupActiveToPayload,
+  hideSetupActiveFieldInForm,
+  readSetupActiveFromRecord,
+  setupActivePatchValue,
+} from '../../shared/setup-active-field.utils';
 
 /** Query param marking the browser-history entry of the open Form Builder. */
 const FORM_BUILDER_QUERY_PARAM = 'formBuilder';
@@ -88,7 +95,7 @@ export class SetupItemComponent {
   readonly latestFormValue = signal<DynamicFormValue>({});
   /** Raw API record for edit-page header identity (name / meta). */
   readonly loadedRecord = signal<Record<string, unknown> | null>(null);
-  /** Header Active control (visual only; does not change API payload). */
+  /** Header Active toggle — mirrors the Form Builder Active field value. */
   readonly itemActive = signal(true);
 
   /**
@@ -294,21 +301,25 @@ export class SetupItemComponent {
       return;
     }
 
+    // Keep the Form Builder Active field in sync with the header toggle before validate/submit.
+    this.syncActiveFieldToForm(this.itemActive());
+
     if (!form.validate()) {
       this.toastr.error('Please fill in all required fields.');
       return;
     }
 
-    const formValues = this.mapFormValuesToFieldIds(form.value);
+    const formValues = applySetupActiveToPayload(
+      this.mapFormValuesToFieldIds(form.value),
+      this.formFields(),
+      this.itemActive(),
+    );
 
     // Include selected Reporting Group category (subgroup) in the payload
     const categoryId = this.selectedReportingCategoryId();
     if (categoryId) {
       formValues['reporting_category_id'] = categoryId;
     }
-
-    // Include the active toggle value in the payload
-    formValues['is_active'] = this.itemActive();
 
     const id = this.itemId();
 
@@ -793,12 +804,15 @@ export class SetupItemComponent {
         next: (fields) => {
           const previousFields = this.formFields();
           const preservedValues = this.latestFormValue();
-          this.formFields.set(this.enrichReportingGroupFields(fields));
+          const fillFields = hideSetupActiveFieldInForm(
+            this.enrichReportingGroupFields(fields),
+          );
+          this.formFields.set(fillFields);
 
           const remappedValues = remapDynamicFormValuesByFieldId(
             preservedValues,
             previousFields,
-            fields,
+            fillFields,
           );
 
           if (Object.keys(remappedValues).length) {
@@ -811,6 +825,8 @@ export class SetupItemComponent {
                 ? new Set(previousFields.map((field) => field.id))
                 : undefined,
             );
+          } else {
+            setTimeout(() => this.syncActiveFieldToForm(this.itemActive()));
           }
         },
         error: () => {
@@ -832,8 +848,8 @@ export class SetupItemComponent {
         next: (res: { data: Record<string, unknown> }) => {
           const item = { ...res.data };
 
-          // Initialize the active toggle from the loaded record
-          this.itemActive.set(item['is_active'] === true);
+          const fields = this.formFields();
+          this.itemActive.set(readSetupActiveFromRecord(item, fields));
 
           this.loadedRecord.set(item);
 
@@ -843,7 +859,11 @@ export class SetupItemComponent {
             this.restoreReportingGroupSelection(String(categoryId));
           }
 
-          const patchData = this.buildItemPatchData(item, this.formFields());
+          const patchData = applySetupActiveToPatchData(
+            this.buildItemPatchData(item, fields),
+            fields,
+            item,
+          );
 
           if (keepValuesForFieldIds) {
             // After Form Builder save, re-patch ALL values to ensure proper normalization
@@ -1092,7 +1112,18 @@ export class SetupItemComponent {
   }
 
   onItemActiveChange(active: boolean): void {
-    this.itemActive.set(active === true);
+    const next = active === true;
+    this.itemActive.set(next);
+    this.syncActiveFieldToForm(next);
+  }
+
+  private syncActiveFieldToForm(active: boolean): void {
+    const patch = setupActivePatchValue(this.formFields(), active);
+    if (!patch) {
+      return;
+    }
+    this.dynamicForm()?.patchValue(patch);
+    this.latestFormValue.update((current) => ({ ...current, ...patch }));
   }
 
   /**

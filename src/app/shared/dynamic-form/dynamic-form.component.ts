@@ -808,6 +808,33 @@ export class DynamicFormComponent implements OnDestroy {
   }
 
   removeAnswerImage(field: DynamicField, index: number): void {
+    this.removeAnswerImageAt(field, index);
+  }
+
+  /**
+   * Setup compact Image UI: clear the selected slot with the existing remove
+   * path, then open the same file picker used for upload.
+   */
+  replaceAnswerImage(
+    field: DynamicField,
+    index: number,
+    input: HTMLInputElement,
+  ): void {
+    if (this.isFieldDisabled(field) || this.imageUploading()[field.name]) {
+      return;
+    }
+
+    this.removeAnswerImageAt(field, index, () => {
+      this.cdr.detectChanges();
+      input.click();
+    });
+  }
+
+  private removeAnswerImageAt(
+    field: DynamicField,
+    index: number,
+    afterRemoved?: () => void,
+  ): void {
     const control = this.form.get(field.name);
     if (!control || control.disabled) {
       return;
@@ -826,6 +853,7 @@ export class DynamicFormComponent implements OnDestroy {
       control.markAsTouched();
       this.emitNormalizedValue();
       this.cdr.markForCheck();
+      afterRemoved?.();
     };
 
     const key = removed?.key?.trim();
