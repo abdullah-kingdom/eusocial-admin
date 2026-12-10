@@ -122,7 +122,24 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     id: 'billing-compliance',
     heading: 'Billing & compliance',
     entries: [
-      { key: 'payment_terms', label: 'Payment terms', icon: 'money', fields: [{ type: 'select', label: 'Payment terms' }] },
+      {
+        key: 'payment_terms',
+        label: 'Payment terms',
+        icon: 'money',
+        fields: [
+          {
+            type: 'select',
+            label: 'Payment terms',
+            config: {
+              options: [
+                { label: 'Due on Receipt', value: 'Due on Receipt' },
+                { label: 'COD (Cash on Delivery)', value: 'COD (Cash on Delivery)' },
+                { label: 'Advance Payment', value: 'Advance Payment' },
+              ],
+            },
+          },
+        ],
+      },
       { key: 'instructions', label: 'Instructions', icon: 'list', fields: [{ type: 'textarea', label: 'Instructions' }] },
     ],
   },
