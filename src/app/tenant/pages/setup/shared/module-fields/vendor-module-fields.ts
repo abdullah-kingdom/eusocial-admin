@@ -17,9 +17,54 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         icon: 'pin',
         fields: [
           { type: 'text', label: 'Address' },
-          { type: 'select', label: 'Country' },
-          { type: 'select', label: 'State' },
-          { type: 'select', label: 'City' },
+          {
+            type: 'select',
+            label: 'Country',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'countries',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+          {
+            type: 'select',
+            label: 'State',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'states',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+          {
+            type: 'select',
+            label: 'City',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'cities',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
         ],
       },
       { key: 'tax_id', label: 'Tax ID', icon: 'id-card', fields: [{ type: 'text', label: 'Tax ID' }] },
