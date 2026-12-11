@@ -80,7 +80,7 @@
           type="search"
           class="w-full rounded-lg border border-[#BDBDBD] bg-white py-2 pl-9 pr-3 text-sm text-[#5E5E5E] outline-none placeholder:text-[#9CA3AF] focus:border-[#FF9015]"
           [ngModel]="groupSearch()"
-          (ngModelChange)="groupSearch.set($event)"
+          (ngModelChange)="onGroupSearchChange($event)"
           placeholder="Search groups"
         />
       </label>
@@ -264,6 +264,41 @@
           </tbody>
         </table>
       </div>
+
+      @if (showPagination()) {
+        <div class="flex flex-col gap-3 border-t border-[#EEF2F7] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+            <span class="text-sm text-[#6F6F6F]">
+              Page {{ page() }} of {{ lastPage() }}
+            </span>
+            <app-page-size-select
+              [total]="total()"
+              [value]="pageSizeValue()"
+              [disabled]="loading()"
+              (valueChange)="onPageSizeChange($event)"
+            ></app-page-size-select>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="rounded-lg border border-[#ea580c]/30 bg-[#ea580c]/10 px-3 py-1.5 text-sm font-medium text-[#ea580c] transition hover:bg-[#ea580c]/20 disabled:cursor-not-allowed disabled:opacity-40"
+              [disabled]="page() === 1"
+              (click)="prevPage()"
+            >
+              ← Prev
+            </button>
+            <button
+              type="button"
+              class="rounded-lg border border-[#ea580c]/30 bg-[#ea580c]/10 px-3 py-1.5 text-sm font-medium text-[#ea580c] transition hover:bg-[#ea580c]/20 disabled:cursor-not-allowed disabled:opacity-40"
+              [disabled]="page() === lastPage()"
+              (click)="nextPage()"
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      }
     </div>
   }
 </div>

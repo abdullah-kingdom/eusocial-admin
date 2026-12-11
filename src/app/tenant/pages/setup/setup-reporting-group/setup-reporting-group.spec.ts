@@ -39,7 +39,18 @@ describe('SetupReportingGroup listing actions', () => {
 
     const service = {
       groups: groups.asReadonly(),
-      loadGroups: jasmine.createSpy('loadGroups').and.returnValue(of(null)),
+      loadGroups: jasmine
+        .createSpy('loadGroups')
+        .and.callFake((page = 1, _limit = 15, _search = '') =>
+          of({
+            groups: groups(),
+            meta: {
+              page,
+              lastPage: Math.max(1, Number(page) || 1),
+              total: groups().length,
+            },
+          }),
+        ),
       createGroup: jasmine
         .createSpy('createGroup')
         .and.returnValue(of({ id: 3, name: 'Seafood', reportingCategories: [] })),
@@ -86,13 +97,29 @@ describe('SetupReportingGroup listing actions', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('filters the listing by group name without calling the API again', () => {
+  it('resets to page 1 and reloads when searching groups', () => {
     const { component, service } = create();
 
-    component.groupSearch.set('prod');
+    component.onGroupSearchChange('prod');
 
-    expect(component.visibleGroups().map((group) => group.name)).toEqual(['Produce']);
-    expect(service.loadGroups).not.toHaveBeenCalled();
+    expect(component.groupSearch()).toBe('prod');
+    expect(component.page()).toBe(1);
+    expect(service.loadGroups).toHaveBeenCalledWith(1, component.pageSizeValue(), 'prod');
+  });
+
+  it('navigates pages with the shared pagination controls', () => {
+    const { component, service } = create();
+    component.page.set(2);
+    component.lastPage.set(3);
+    service.loadGroups.calls.reset();
+
+    component.nextPage();
+    expect(service.loadGroups).toHaveBeenCalledWith(3, component.pageSizeValue(), '');
+    expect(component.page()).toBe(3);
+
+    component.prevPage();
+    expect(service.loadGroups).toHaveBeenCalledWith(2, component.pageSizeValue(), '');
+    expect(component.page()).toBe(2);
   });
 
   it('counts assigned items and labels an empty count as None', () => {

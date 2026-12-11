@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ReportingGroup,
@@ -54,14 +54,38 @@ export class ReportingGroupService {
 
   readonly groups = this.groupsSignal.asReadonly();
 
-  /** Fetch all reporting groups from the API. */
-  loadGroups(page = 1, limit = 500): Observable<unknown> {
-    return this.http.get(`${this.baseUrl}?page=${page}&limit=${limit}`).pipe(
-      tap((response) => {
+  /**
+   * Fetch reporting groups from the API.
+   * Default limit stays high for option-cache callers (Item form / login reload).
+   * Listing pages pass an explicit page size (same meta shape as Users/Items/Vendors).
+   */
+  loadGroups(
+    page = 1,
+    limit = 500,
+    search = '',
+  ): Observable<{
+    groups: ReportingGroup[];
+    meta: { page: number; lastPage: number; total: number };
+  }> {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+    });
+    const query = search.trim();
+    if (query) {
+      params.set('search', query);
+    }
+
+    return this.http.get(`${this.baseUrl}?${params.toString()}`).pipe(
+      map((response) => {
         const raw = this.extractGroups(response);
-        const normalized = raw.map((g) => this.normalizeGroup(g));
-        this.groupsSignal.set(normalized);
-      })
+        const groups = raw.map((g) => this.normalizeGroup(g));
+        const meta = this.extractListMeta(response, page, groups.length);
+        return { groups, meta };
+      }),
+      tap(({ groups }) => {
+        this.groupsSignal.set(groups);
+      }),
     );
   }
 
@@ -238,6 +262,40 @@ export class ReportingGroupService {
     }
 
     return [];
+  }
+
+  private extractListMeta(
+    response: unknown,
+    requestedPage: number,
+    pageCount: number,
+  ): { page: number; lastPage: number; total: number } {
+    const fallback = {
+      page: requestedPage,
+      lastPage: 1,
+      total: pageCount,
+    };
+
+    if (!response || typeof response !== 'object') {
+      return fallback;
+    }
+
+    const record = response as Record<string, unknown>;
+    const meta =
+      record['meta'] && typeof record['meta'] === 'object'
+        ? (record['meta'] as Record<string, unknown>)
+        : record;
+
+    const page = Number(meta['page'] ?? meta['current_page'] ?? requestedPage);
+    const lastPage = Number(
+      meta['lastPage'] ?? meta['last_page'] ?? meta['totalPages'] ?? 1,
+    );
+    const total = Number(meta['total'] ?? meta['totalCount'] ?? pageCount);
+
+    return {
+      page: Number.isFinite(page) && page > 0 ? page : requestedPage,
+      lastPage: Number.isFinite(lastPage) && lastPage > 0 ? lastPage : 1,
+      total: Number.isFinite(total) && total >= 0 ? total : pageCount,
+    };
   }
 
   private extractSingleGroup(response: unknown): ReportingGroupApiResponse | null {

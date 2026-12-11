@@ -22,6 +22,8 @@ import {
 } from '../../../../interfaces/reporting-group';
 import { TenantPermissionService } from '../../../../services/tenant-permission.service';
 import { PERMISSIONS } from '../../../../constants/permissions';
+import { environment } from '../../../../../environments/environment';
+import { DEFAULT_PAGE_SIZE } from '../../../../shared/dynamic-listing/page-size.utils';
 
 type ModalMode = 'create-group' | 'edit-group' | 'add-category' | 'edit-category' | 'assign-items' | null;
 
@@ -78,7 +80,9 @@ export class SetupReportingGroup implements OnInit {
   readonly deleteConfirmDescription = signal('');
   private pendingDelete: PendingDelete | null = null;
 
-  readonly hasGroups = computed(() => this.groups().length > 0);
+  readonly hasGroups = computed(
+    () => this.total() > 0 || this.groups().length > 0,
+  );
   readonly groupSearch = signal('');
   readonly openMenuKey = signal<string | null>(null);
   readonly menuContext = signal<{ group: ReportingGroup; category: ReportingGroupCategory | null } | null>(null);
@@ -87,18 +91,8 @@ export class SetupReportingGroup implements OnInit {
   private menuListening = false;
   private readonly onViewportChange = (): void => this.repositionOpenMenu();
 
-  readonly visibleGroups = computed(() => {
-    const query = this.groupSearch().trim().toLowerCase();
-    const groups = this.groups();
-    if (!query) {
-      return groups;
-    }
-    return groups.filter(
-      (group) =>
-        group.name.toLowerCase().includes(query) ||
-        group.categories.some((category) => category.name.toLowerCase().includes(query)),
-    );
-  });
+  /** Current page rows (server-paginated; search is sent to the API). */
+  readonly visibleGroups = computed(() => this.groups());
 
   readonly filteredCatalogItems = computed(() => {
     const query = this.catalogSearch().trim().toLowerCase();
@@ -128,8 +122,35 @@ export class SetupReportingGroup implements OnInit {
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.detachMenuListeners());
-    this.loadReportingGroups();
+    this.loadReportingGroups(this.page());
     this.loadCatalogItems();
+  }
+
+  onGroupSearchChange(value: string): void {
+    this.groupSearch.set(value);
+    this.page.set(1);
+    this.loadReportingGroups(1);
+  }
+
+  prevPage(): void {
+    if (this.page() > 1) {
+      this.loadReportingGroups(this.page() - 1);
+    }
+  }
+
+  nextPage(): void {
+    if (this.page() < this.lastPage()) {
+      this.loadReportingGroups(this.page() + 1);
+    }
+  }
+
+  onPageSizeChange(size: number): void {
+    if (!size || size === this.pageSize()) {
+      return;
+    }
+    this.pageSize.set(size);
+    this.page.set(1);
+    this.loadReportingGroups(1);
   }
 
   @HostListener('document:click')
@@ -426,12 +447,17 @@ export class SetupReportingGroup implements OnInit {
               name,
             );
             if (!appended) {
-              this.loadReportingGroups();
+              this.loadReportingGroups(this.page());
+              return;
             }
+            this.total.update((count) => count + 1);
+            this.lastPage.set(
+              Math.max(1, Math.ceil(this.total() / this.pageSize())),
+            );
             return;
           }
 
-          this.loadReportingGroups();
+          this.loadReportingGroups(this.page());
         },
         error: (error: unknown) => {
           this.modalSaving.set(false);
@@ -580,7 +606,13 @@ export class SetupReportingGroup implements OnInit {
             item: 'Item removed from category',
           };
           this.toastr.success(messages[pending.type]);
-          this.loadReportingGroups();
+          const pageEmpty =
+            pending.type === 'group' && this.groups().length <= 1;
+          if (pageEmpty && this.page() > 1) {
+            this.loadReportingGroups(this.page() - 1);
+          } else {
+            this.loadReportingGroups(this.page());
+          }
         },
         error: (error: unknown) => {
           const message =
@@ -629,17 +661,23 @@ export class SetupReportingGroup implements OnInit {
     return String(item.id);
   }
 
-  private loadReportingGroups(): void {
+  private loadReportingGroups(page = this.page()): void {
     this.loading.set(true);
     this.reportingGroupService
-      .loadGroups()
+      .loadGroups(page, this.pageSize(), this.groupSearch())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (result) => {
           this.loading.set(false);
+          this.total.set(result.meta.total);
+          this.page.set(result.meta.page);
+          this.lastPage.set(result.meta.lastPage);
         },
         error: () => {
           this.loading.set(false);
+          this.total.set(0);
+          this.page.set(1);
+          this.lastPage.set(1);
           this.toastr.error('Failed to load reporting groups');
         },
       });
