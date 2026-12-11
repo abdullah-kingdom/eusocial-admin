@@ -13,7 +13,7 @@ import { PortalService } from '../../services/portal.service';
     selector: 'app-tenant-login',
     standalone: false,
     templateUrl: './tenant-login.component.html',
-    styleUrl: '/tenant-login.component.scss'
+    styleUrl: './tenant-login.component.scss'
   })
   export class TenantLoginComponent {
     loginForm!: FormGroup;
