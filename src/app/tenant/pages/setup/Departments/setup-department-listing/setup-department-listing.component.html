@@ -173,7 +173,7 @@
                 </td>
 
                 @if (canEdit || canDelete) {
-                  <td class="relative px-4 py-3.5 text-right align-middle">
+                  <td class="px-4 py-3.5 text-right align-middle">
                     <button
                       type="button"
                       class="inline-flex h-8 w-8 items-center justify-center hover:rounded-lg hover:border-[2px] hover:border-[#000000] bg-white text-[#000000] transition hover:bg-[#F9FAFB]"
@@ -187,42 +187,6 @@
                         <circle cx="19" cy="12" r="1.6" />
                       </svg>
                     </button>
-
-                    @if (openMenuId === dept.id) {
-                      <div
-                        class="absolute right-[15px] z-50 w-48 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white py-3 text-left shadow-lg"
-                        [class.bottom-full]="menuPlacement === 'top'"
-                        [class.mb-1]="menuPlacement === 'top'"
-                        [class.top-full]="menuPlacement === 'bottom'"
-                        [class.mt-1]="menuPlacement === 'bottom'"
-                        (click)="$event.stopPropagation()"
-                      >
-                        @if (canEdit) {
-                          <button
-                            type="button"
-                            class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#000000] hover:bg-[#F9FAFB]"
-                            (click)="goToEdit(dept.id)"
-                          >
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                              <path d="M8 13.3332H14M11 2.33316C11.2652 2.06794 11.6249 1.91895 12 1.91895C12.3751 1.91895 12.7348 2.06794 13 2.33316C13.2652 2.59838 13.4142 2.95809 13.4142 3.33316C13.4142 3.70823 13.2652 4.06794 13 4.33316L4.66667 12.6665L2 13.3332L2.66667 10.6665L11 2.33316Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
-                            </svg>
-                            Edit
-                          </button>
-                        }
-                        @if (canDelete) {
-                          <button
-                            type="button"
-                            class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#B3261E] hover:bg-[#FEF3F2]"
-                            (click)="openDeleteConfirm(dept)"
-                          >
-                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-                              <path d="M2.66667 4.66666H13.3333M6.66667 7.33333V11.3333M9.33333 7.33333V11.3333M4 4.66666L4.66667 13.3333H11.3333L12 4.66666M6 4.66666V2.66666H10V4.66666" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#B3261E"/>
-                            </svg>
-                            Delete
-                          </button>
-                        }
-                      </div>
-                    }
                   </td>
                 }
               </tr>
@@ -274,5 +238,39 @@
       </div>
     </div>
   </div>
+
+  @if (openMenuDepartment(); as menuDept) {
+    <div
+      class="fixed z-50 w-48 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white py-3 text-left shadow-lg"
+      [style.top.px]="menuTop"
+      [style.left.px]="menuLeft"
+      (click)="$event.stopPropagation()"
+    >
+      @if (canEdit) {
+        <button
+          type="button"
+          class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#000000] hover:bg-[#F9FAFB]"
+          (click)="goToEdit(menuDept.id)"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 13.3332H14M11 2.33316C11.2652 2.06794 11.6249 1.91895 12 1.91895C12.3751 1.91895 12.7348 2.06794 13 2.33316C13.2652 2.59838 13.4142 2.95809 13.4142 3.33316C13.4142 3.70823 13.2652 4.06794 13 4.33316L4.66667 12.6665L2 13.3332L2.66667 10.6665L11 2.33316Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+          </svg>
+          Edit
+        </button>
+      }
+      @if (canDelete) {
+        <button
+          type="button"
+          class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#B3261E] hover:bg-[#FEF3F2]"
+          (click)="openDeleteConfirm(menuDept)"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2.66667 4.66666H13.3333M6.66667 7.33333V11.3333M9.33333 7.33333V11.3333M4 4.66666L4.66667 13.3333H11.3333L12 4.66666M6 4.66666V2.66666H10V4.66666" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#B3261E"/>
+          </svg>
+          Delete
+        </button>
+      }
+    </div>
+  }
 
 </div>

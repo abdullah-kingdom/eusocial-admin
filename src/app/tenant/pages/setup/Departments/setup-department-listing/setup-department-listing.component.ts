@@ -73,7 +73,9 @@ export class SetupDepartmentListingComponent implements OnInit, OnDestroy {
   private pendingDeleteName = '';
 
   openMenuId: number | null = null;
-  menuPlacement: 'top' | 'bottom' = 'bottom';
+  /** Fixed-position row menu (escapes table overflow clipping). */
+  menuTop = 0;
+  menuLeft = 0;
 
   /** Row ids currently saving an Active toggle. */
   private readonly togglingActiveIds = new Set<number>();
@@ -388,14 +390,32 @@ export class SetupDepartmentListingComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const target = event.currentTarget as HTMLElement;
-    const rect = target.getBoundingClientRect();
-    const dropdownHeight = 120;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
+    const target = event.currentTarget as HTMLElement | null;
+    const rect = target?.getBoundingClientRect();
+    const menuWidth = 192;
+    const menuHeight = 120;
+    const gap = 6;
+    const margin = 8;
 
-    this.menuPlacement =
-      spaceBelow < dropdownHeight && spaceAbove > spaceBelow ? 'top' : 'bottom';
+    let top = (rect?.bottom ?? 0) + gap;
+    const above = (rect?.top ?? 0) - gap - menuHeight;
+    if (top + menuHeight > window.innerHeight - margin && above >= margin) {
+      top = above;
+    }
+
+    let left = (rect?.right ?? 0) - menuWidth;
+    left = Math.min(left, window.innerWidth - menuWidth - margin);
+    left = Math.max(margin, left);
+
+    this.menuTop = top;
+    this.menuLeft = left;
     this.openMenuId = deptId;
+  }
+
+  openMenuDepartment(): Department | null {
+    if (this.openMenuId == null) {
+      return null;
+    }
+    return this.departments.find((dept) => dept.id === this.openMenuId) ?? null;
   }
 }
