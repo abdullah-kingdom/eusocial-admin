@@ -1,7 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { TenantJobPositionService } from '../../../../../services/tenant-job-position.service';
+import { TenantDepartmentService } from '../../../../../services/tenant-department.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
+import { Department } from '../../../../../interfaces/department';
+import { DropdownOverlayService } from '../../../../../shared/directives/dropdown-panel/dropdown-overlay.service';
 
 export interface JobPermissionItem {
   id: number;
@@ -13,6 +16,12 @@ export interface JobPermissionModule {
   permissions: JobPermissionItem[];
 }
 
+export interface JobDepartmentOption {
+  id: number;
+  name: string;
+  is_active: boolean;
+}
+
 @Component({
   selector: 'app-setup-job-position',
   standalone: false,
@@ -22,6 +31,7 @@ export interface JobPermissionModule {
 export class SetupJobPositionComponent {
   constructor(
     private tenantJobPosition: TenantJobPositionService,
+    private tenantDepartment: TenantDepartmentService,
     private router: Router,
     private route: ActivatedRoute,
     private toastr: ToastrService,
@@ -31,6 +41,12 @@ export class SetupJobPositionComponent {
   /** True when this session started from /edit/:id (not after create → permissions). */
   openedAsEdit = false;
   jobTitle = '';
+  /** Optional department assignment (`departmentId` on create/update). */
+  departmentId: number | null = null;
+  departmentOptions: JobDepartmentOption[] = [];
+  departmentSearchQuery = '';
+  isLoadingDepartments = false;
+  private readonly dropdownOverlay = inject(DropdownOverlayService);
   selectedPermissionIds: number[] = [];
   permissionsTouched = false;
 
@@ -107,8 +123,113 @@ export class SetupJobPositionComponent {
       this.loadJobDetails();
     }
 
+    this.loadDepartments();
     this.loadPermissions();
   }
+
+  /** Active departments for new assignment; inactive kept only when already assigned. */
+  get selectableDepartments(): JobDepartmentOption[] {
+    return this.departmentOptions.filter(
+      (dept) => dept.is_active || dept.id === this.departmentId,
+    );
+  }
+
+  get filteredSelectableDepartments(): JobDepartmentOption[] {
+    const query = this.departmentSearchQuery.trim().toLowerCase();
+    if (!query) {
+      return this.selectableDepartments;
+    }
+    return this.selectableDepartments.filter((dept) =>
+      this.departmentOptionLabel(dept).toLowerCase().includes(query),
+    );
+  }
+
+  get departmentDisplayLabel(): string {
+    if (!this.departmentId) {
+      return 'No department';
+    }
+    const selected = this.departmentOptions.find((dept) => dept.id === this.departmentId);
+    return selected ? this.departmentOptionLabel(selected) : 'No department';
+  }
+
+  departmentOptionLabel(dept: JobDepartmentOption): string {
+    return dept.is_active ? dept.name : `${dept.name} (Inactive)`;
+  }
+
+  onDepartmentSearch(event: Event): void {
+    this.departmentSearchQuery = (event.target as HTMLInputElement).value;
+  }
+
+  selectDepartment(dept: JobDepartmentOption | null): void {
+    this.departmentId = dept?.id ?? null;
+    this.departmentSearchQuery = '';
+    this.dropdownOverlay.close();
+  }
+
+  clearDepartment(event: Event): void {
+    event.stopPropagation();
+    this.departmentId = null;
+    this.departmentSearchQuery = '';
+  }
+
+  loadDepartments(): void {
+    this.isLoadingDepartments = true;
+    this.tenantDepartment.getDepartments({ page: 1, limit: 100 }).subscribe({
+      next: (res) => {
+        const rows = Array.isArray(res?.data) ? res.data : [];
+        this.departmentOptions = rows
+          .map((dept) => this.toDepartmentOption(dept))
+          .filter((dept): dept is JobDepartmentOption => !!dept);
+        this.isLoadingDepartments = false;
+        this.ensureAssignedDepartmentOption();
+      },
+      error: () => {
+        this.isLoadingDepartments = false;
+        this.departmentOptions = [];
+      },
+    });
+  }
+
+  private toDepartmentOption(dept: Department | null | undefined): JobDepartmentOption | null {
+    if (!dept) {
+      return null;
+    }
+    const id = Number(dept.id);
+    if (!Number.isFinite(id) || id <= 0) {
+      return null;
+    }
+    return {
+      id,
+      name: String(dept.name ?? '').trim() || `Department ${id}`,
+      is_active: dept.is_active !== false,
+    };
+  }
+
+  private ensureAssignedDepartmentOption(): void {
+    if (!this.departmentId) {
+      return;
+    }
+    if (this.departmentOptions.some((dept) => dept.id === this.departmentId)) {
+      return;
+    }
+
+    this.tenantDepartment.getDepartmentById(this.departmentId).subscribe({
+      next: (res) => {
+        const raw =
+          res && typeof res === 'object' && 'data' in (res as object)
+            ? (res as { data?: Department }).data
+            : (res as Department);
+        const option = this.toDepartmentOption(raw ?? null);
+        if (option && !this.departmentOptions.some((dept) => dept.id === option.id)) {
+          this.departmentOptions = [option, ...this.departmentOptions];
+        }
+      },
+      error: () => {
+        // Keep departmentId; dropdown may show blank label until reload.
+      },
+    });
+  }
+
 
   private extractCreatedId(res: any): number | null {
     const candidate =
@@ -221,7 +342,9 @@ export class SetupJobPositionComponent {
         this.jobTitle = job?.name || '';
         this.assignedPeople = this.extractAssignedPeople(job);
         this.selectedPermissionIds = this.extractPermissionIdsFromJob(job);
+        this.departmentId = this.extractDepartmentIdFromJob(job);
         this.permissionsTouched = false;
+        this.ensureAssignedDepartmentOption();
 
         if (this.permissionModules.length) {
           this.syncSelectedPermissionsWithCatalog();
@@ -231,6 +354,29 @@ export class SetupJobPositionComponent {
         this.toastr.error('Failed to load job details');
       },
     });
+  }
+
+  private extractDepartmentIdFromJob(job: any): number | null {
+    if (!job || typeof job !== 'object') {
+      return null;
+    }
+
+    const candidates = [
+      job.departmentId,
+      job.department_id,
+      job.department?.id,
+      typeof job.department === 'number' || typeof job.department === 'string'
+        ? job.department
+        : null,
+    ];
+
+    for (const candidate of candidates) {
+      const id = Number(candidate);
+      if (Number.isFinite(id) && id > 0) {
+        return id;
+      }
+    }
+    return null;
   }
 
   /**
@@ -444,6 +590,8 @@ export class SetupJobPositionComponent {
       users: 'People and their accounts',
       'job positions': 'Positions and their permissions',
       'job position': 'Positions and their permissions',
+      departments: 'Teams and organizational units',
+      department: 'Teams and organizational units',
       locations: 'Sites and areas',
       location: 'Sites and areas',
       vendors: 'Suppliers and contacts',
@@ -575,10 +723,18 @@ export class SetupJobPositionComponent {
     this.isSavingPermissions = true;
     this.isLoading = true;
 
-    const payload = {
+    const payload: {
+      name: string;
+      permissionIds: number[];
+      departmentId?: number;
+    } = {
       name: this.jobTitle.trim(),
       permissionIds: [] as number[],
     };
+
+    if (this.departmentId) {
+      payload.departmentId = this.departmentId;
+    }
 
     this.tenantJobPosition.createJobPosition(payload).subscribe({
       next: (res: any) => {
@@ -611,9 +767,15 @@ export class SetupJobPositionComponent {
       return;
     }
 
-    const payload = {
+    const payload: {
+      name: string;
+      permissionIds: number[];
+      departmentId: number | null;
+    } = {
       name: this.jobTitle.trim(),
       permissionIds: [...this.selectedPermissionIds],
+      // Explicit null clears an existing assignment when the user clears the dropdown.
+      departmentId: this.departmentId,
     };
 
     this.isSavingPermissions = true;

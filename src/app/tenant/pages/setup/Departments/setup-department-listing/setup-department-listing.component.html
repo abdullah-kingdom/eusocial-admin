@@ -1,0 +1,276 @@
+<div class="min-h-screen p-4 sm:p-6 font-ibm">
+
+  @if (deleting) {
+    <app-eu-loader></app-eu-loader>
+  }
+
+  <app-confirm-modal
+    [isOpen]="showDeleteConfirmModal"
+    title="Delete department"
+    [description]="deleteConfirmDescription"
+    confirmText="Delete"
+    cancelText="Cancel"
+    (confirmed)="onConfirmDelete()"
+    (closed)="closeDeleteConfirmModal()"
+  ></app-confirm-modal>
+
+  <app-confirm-modal
+    [isOpen]="showBulkDeleteConfirmModal"
+    title="Delete Departments"
+    [description]="bulkDeleteConfirmDescription"
+    confirmText="Delete"
+    cancelText="Cancel"
+    (confirmed)="onConfirmBulkDelete()"
+    (closed)="closeBulkDeleteConfirmModal()"
+  ></app-confirm-modal>
+
+  <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <h1 class="m-0 text-[1.75rem] font-bold leading-tight text-[#000000]">Departments</h1>
+
+    @if (canCreate) {
+      <button
+        type="button"
+        class="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#FF9015] px-4 py-2.5 text-sm font-semibold shadow-sm transition hover:bg-[#e8800f] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/40"
+        (click)="goToCreate()"
+      >
+        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        New department
+      </button>
+    }
+  </div>
+
+  <div class="mb-4">
+    <app-global-filter
+      [fields]="listingFilterFields"
+      [autoSearch]="true"
+      (search)="onListingFilterSearch($event)"
+      (clear)="onListingFilterClear()"
+    ></app-global-filter>
+  </div>
+
+  @if (canDelete && bulkSelection.hasSelection()) {
+    <div class="mb-3 flex items-center justify-between gap-3 rounded-xl border border-[#FEE2E2] bg-white px-4 py-3 shadow-sm">
+      <span class="text-sm text-[#6F6F6F]">
+        Selected: {{ bulkSelection.count() }}
+      </span>
+      <button
+        type="button"
+        class="inline-flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-sm font-medium text-red-500 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+        [disabled]="!bulkSelection.hasSelection()"
+        (click)="openBulkDeleteConfirm()"
+      >
+        Bulk Delete
+      </button>
+    </div>
+  }
+
+  <div class="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[760px] text-left text-sm">
+        <thead>
+          <tr class="border-b border-[#EEF2F7]">
+            @if (canDelete) {
+              <th class="w-11 whitespace-nowrap px-4 py-[0.85rem] text-[0.6875rem] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
+                  [checked]="isAllSelected()"
+                  [indeterminate]="isIndeterminate()"
+                  [disabled]="selectableIds().length === 0"
+                  (change)="toggleSelectAll()"
+                />
+              </th>
+            }
+            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#5E5E5E]">
+              Department Name
+            </th>
+            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#5E5E5E]">
+              Description
+            </th>
+            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#5E5E5E]">
+              Assigned Positions
+            </th>
+            <th class="whitespace-nowrap px-4 py-3 text-[13px] font-medium text-[#5E5E5E]">
+              Active
+            </th>
+            @if (canEdit || canDelete) {
+              <th class="w-16 px-4 py-3">
+                <span class="sr-only">Actions</span>
+              </th>
+            }
+          </tr>
+        </thead>
+
+        <tbody>
+          @if (isLoading) {
+            <tr>
+              <td
+                [attr.colspan]="4 + (canDelete ? 1 : 0) + ((canEdit || canDelete) ? 1 : 0)"
+                class="px-6 py-12 text-center text-sm text-[#9CA3AF]"
+              >
+                Loading departments…
+              </td>
+            </tr>
+          } @else {
+            @for (dept of departments; track dept.id) {
+              <tr
+                class="border-b border-[#EEF2F7] transition-colors hover:bg-[#FAFAFA]"
+                [class.bg-[#FFF7ED]]="isSelected(dept)"
+              >
+                @if (canDelete) {
+                  <td class="w-11 px-4 py-4 align-middle">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 rounded border-gray-300 text-[#ea580c] accent-[#ea580c] focus:ring-[#ea580c]"
+                      [checked]="isSelected(dept)"
+                      [disabled]="dept?.id == null"
+                      (change)="toggleSelect(dept)"
+                    />
+                  </td>
+                }
+
+                <td class="px-4 py-3.5 align-middle text-[14px] font-medium text-[#000000]">
+                  {{ dept.name }}
+                </td>
+
+                <td class="max-w-xs truncate px-4 py-3.5 align-middle text-[14px] text-[#374151]" [attr.title]="descriptionLabel(dept)">
+                  {{ descriptionLabel(dept) }}
+                </td>
+
+                <td class="px-4 py-3.5 align-middle text-[14px] text-[#000000]">
+                  {{ dept.job_position_count }}
+                  <!-- {{ positionsLabel(dept) }} -->
+                </td>
+
+                <td class="px-4 py-3.5 align-middle">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-2 rounded-full px-1 py-0.5 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FF9015]/40 disabled:cursor-not-allowed disabled:opacity-50"
+                    [disabled]="!canEdit || isTogglingActive(dept)"
+                    role="switch"
+                    [attr.aria-checked]="isActive(dept)"
+                    [attr.aria-label]="isActive(dept) ? 'Active' : 'Inactive'"
+                    (click)="onActiveToggle(dept, $event)"
+                  >
+                    <span
+                      class="relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors"
+                      [class.bg-[#FF9015]]="isActive(dept)"
+                      [class.bg-[#D1D5DB]]="!isActive(dept)"
+                      aria-hidden="true"
+                    >
+                      <span
+                        class="inline-block h-4 w-4 rounded-full bg-white shadow transition-transform"
+                        [class.translate-x-[18px]]="isActive(dept)"
+                        [class.translate-x-[2px]]="!isActive(dept)"
+                      ></span>
+                    </span>
+                    <span class="text-[13px] font-medium text-[#374151]">
+                      {{ isActive(dept) ? 'Active' : 'Inactive' }}
+                    </span>
+                  </button>
+                </td>
+
+                @if (canEdit || canDelete) {
+                  <td class="px-4 py-3.5 text-right align-middle">
+                    <button
+                      type="button"
+                      class="inline-flex h-8 w-8 items-center justify-center hover:rounded-lg hover:border-[2px] hover:border-[#000000] bg-white text-[#000000] transition hover:bg-[#F9FAFB]"
+                      (click)="toggleRowMenu(dept.id, $event)"
+                      [attr.aria-expanded]="openMenuId === dept.id"
+                      [attr.aria-label]="'Actions for ' + dept.name"
+                    >
+                      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <circle cx="5" cy="12" r="1.6" />
+                        <circle cx="12" cy="12" r="1.6" />
+                        <circle cx="19" cy="12" r="1.6" />
+                      </svg>
+                    </button>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td
+                  [attr.colspan]="4 + (canDelete ? 1 : 0) + ((canEdit || canDelete) ? 1 : 0)"
+                  class="px-6 py-12 text-center text-sm text-[#9CA3AF]"
+                >
+                  No departments found
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="flex flex-col gap-3 border-t border-[#EEF2F7] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-sm text-[#6F6F6F]">
+          Page {{ page }} of {{ lastPage }}
+        </span>
+        <app-page-size-select
+          [total]="total"
+          [value]="pageSize"
+          [disabled]="isLoading"
+          (valueChange)="onPageSizeChange($event)"
+        ></app-page-size-select>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="rounded-lg border border-[#ea580c]/30 bg-[#ea580c]/10 px-3 py-1.5 text-sm font-medium text-[#ea580c] transition hover:bg-[#ea580c]/20 disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="page === 1 || isLoading"
+          (click)="prevPage()"
+        >
+          ← Prev
+        </button>
+        <button
+          type="button"
+          class="rounded-lg border border-[#ea580c]/30 bg-[#ea580c]/10 px-3 py-1.5 text-sm font-medium text-[#ea580c] transition hover:bg-[#ea580c]/20 disabled:cursor-not-allowed disabled:opacity-40"
+          [disabled]="page === lastPage || isLoading"
+          (click)="nextPage()"
+        >
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  @if (openMenuDepartment(); as menuDept) {
+    <div
+      class="fixed z-50 w-48 overflow-hidden rounded-xl border border-[#E5E7EB] bg-white py-3 text-left shadow-lg"
+      [style.top.px]="menuTop"
+      [style.left.px]="menuLeft"
+      (click)="$event.stopPropagation()"
+    >
+      @if (canEdit) {
+        <button
+          type="button"
+          class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#000000] hover:bg-[#F9FAFB]"
+          (click)="goToEdit(menuDept.id)"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 13.3332H14M11 2.33316C11.2652 2.06794 11.6249 1.91895 12 1.91895C12.3751 1.91895 12.7348 2.06794 13 2.33316C13.2652 2.59838 13.4142 2.95809 13.4142 3.33316C13.4142 3.70823 13.2652 4.06794 13 4.33316L4.66667 12.6665L2 13.3332L2.66667 10.6665L11 2.33316Z" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+          </svg>
+          Edit
+        </button>
+      }
+      @if (canDelete) {
+        <button
+          type="button"
+          class="flex w-full items-center gap-2 px-3 py-2 text-[14px] text-[#B3261E] hover:bg-[#FEF3F2]"
+          (click)="openDeleteConfirm(menuDept)"
+        >
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M2.66667 4.66666H13.3333M6.66667 7.33333V11.3333M9.33333 7.33333V11.3333M4 4.66666L4.66667 13.3333H11.3333L12 4.66666M6 4.66666V2.66666H10V4.66666" stroke-width="1.33333" stroke-linecap="round" stroke-linejoin="round" stroke="#B3261E"/>
+          </svg>
+          Delete
+        </button>
+      }
+    </div>
+  }
+
+</div>

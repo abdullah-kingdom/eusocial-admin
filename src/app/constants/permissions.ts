@@ -38,6 +38,13 @@ export const PERMISSIONS = {
     DELETE: 'delete-job-position',
   },
 
+  DEPARTMENTS: {
+    CREATE: 'create-department',
+    VIEW: 'view-department',
+    EDIT: 'edit-department',
+    DELETE: 'delete-department',
+  },
+
   REPORTING_GROUPS: {
     CREATE: 'create-reporting-group',
     VIEW: 'view-reporting-group',
@@ -86,6 +93,7 @@ export const PERMISSION_MODULES = {
   VENDORS: 'vendors',
   LOCATIONS: 'locations',
   JOB_POSITIONS: 'job-positions',
+  DEPARTMENTS: 'departments',
   REPORTING_GROUPS: 'reporting-groups',
   ROLES: 'roles',
   FORM_BUILDER: 'form-builder',
@@ -98,6 +106,7 @@ export type PermissionName =
   | (typeof PERMISSIONS.VENDORS)[keyof typeof PERMISSIONS.VENDORS]
   | (typeof PERMISSIONS.LOCATIONS)[keyof typeof PERMISSIONS.LOCATIONS]
   | (typeof PERMISSIONS.JOB_POSITIONS)[keyof typeof PERMISSIONS.JOB_POSITIONS]
+  | (typeof PERMISSIONS.DEPARTMENTS)[keyof typeof PERMISSIONS.DEPARTMENTS]
   | (typeof PERMISSIONS.REPORTING_GROUPS)[keyof typeof PERMISSIONS.REPORTING_GROUPS]
   | (typeof PERMISSIONS.ROLES)[keyof typeof PERMISSIONS.ROLES]
   | (typeof PERMISSIONS.FORM_BUILDER)[keyof typeof PERMISSIONS.FORM_BUILDER]

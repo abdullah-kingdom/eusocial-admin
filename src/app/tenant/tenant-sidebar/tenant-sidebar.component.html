@@ -182,6 +182,21 @@
         </a>
         }
 
+        @if (!isEmployee && canSeeDepartments()) {
+        <a [routerLink]="['/departments']"
+          routerLinkActive="tenant-sidebar__sublink--active"
+          class="tenant-sidebar__sublink font-ibm">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
+            xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 21V8.25L12 3.75l6.75 4.5V21" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 21v-6h6v6" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 10.5h.008v.008H9V10.5Zm3 0h.008v.008H12V10.5Zm3 0h.008v.008H15V10.5Z" />
+          </svg>
+          Departments
+        </a>
+        }
+
         @if (canSeeItems()) {
         <a [routerLink]="['/items']"
           routerLinkActive="tenant-sidebar__sublink--active"

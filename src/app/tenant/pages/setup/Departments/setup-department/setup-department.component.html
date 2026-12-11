@@ -1,0 +1,103 @@
+@if (isLoading || isSaving) {
+  <app-eu-loader></app-eu-loader>
+}
+
+<div class="min-h-screen bg-[#F3F4F6] p-4 font-ibm sm:p-6">
+  <app-setup-entity-header
+    parentLabel="Departments"
+    [title]="pageTitle"
+    [breadcrumbCurrent]="name.trim() || pageTitle"
+    [showActiveToggle]="true"
+    [active]="isActive"
+    [showBuilderAction]="false"
+    (parentClick)="goToListing()"
+    (activeChange)="onActiveChange($event)"
+  ></app-setup-entity-header>
+
+  <div class="mx-auto w-full max-w-5xl rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm sm:p-5">
+    <div class="mb-5">
+      <label class="mb-2 block text-[14px] font-medium text-[#000000]" for="department-name">
+        Department name <span class="text-[#F04438]">*</span>
+      </label>
+      <input
+        id="department-name"
+        type="text"
+        [(ngModel)]="name"
+        name="departmentName"
+        (blur)="onNameBlur()"
+        placeholder="Enter department name"
+        class="w-full rounded-xl border-[2px] border-[#FF9015] bg-white px-[13px] py-[11px] text-[15px] text-[#000000] placeholder:text-[#A8A8A8] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/25"
+        [class.border-[#F04438]]="!!nameError"
+      />
+      @if (nameError) {
+        <p class="mt-2 text-[13px] text-[#F04438]">{{ nameError }}</p>
+      } @else {
+        <p class="mt-2 text-[13px] text-[#5E5E5E]">
+          Used when assigning Job Positions and in reports.
+        </p>
+      }
+    </div>
+
+    <div class="mb-6">
+      <label class="mb-2 block text-[14px] font-medium text-[#000000]" for="department-description">
+        Description
+      </label>
+      <textarea
+        id="department-description"
+        [(ngModel)]="description"
+        name="departmentDescription"
+        rows="4"
+        placeholder="Optional description"
+        class="w-full resize-y rounded-xl border border-[#BDBDBD] bg-white px-[13px] py-[11px] text-[15px] text-[#000000] placeholder:text-[#A8A8A8] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/25"
+      ></textarea>
+    </div>
+
+    <div class="mt-4 flex w-full flex-wrap items-center justify-between gap-3">
+      <div>
+        @if (isEditMode) {
+          <button
+            type="button"
+            (click)="onDelete()"
+            class="inline-flex items-center gap-2 rounded-lg border border-[#F04438] bg-white px-3.5 py-2 text-[13px] font-medium text-[#F04438] transition hover:bg-[#FEF3F2] disabled:cursor-not-allowed disabled:opacity-50"
+            [disabled]="isLoading || isSaving"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-9 0 1 12a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l1-12" />
+            </svg>
+            Delete department
+          </button>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button
+          type="button"
+          (click)="onCancel()"
+          class="rounded-xl border border-[#BDBDBD] bg-white px-[15px] py-[13.5px] text-[14px] font-medium text-[#000000] transition hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50"
+          [disabled]="isLoading || isSaving"
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          (click)="save()"
+          class="rounded-xl bg-[#FF9015] px-[15px] py-[13.5px] text-[14px] font-bold text-[#000000] transition hover:bg-[#E67A00] disabled:cursor-not-allowed disabled:opacity-50"
+          [disabled]="isSaving || isLoading"
+        >
+          {{ isSaving ? 'Saving…' : (isEditMode ? 'Save changes' : 'Create department') }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<app-confirm-modal
+  [isOpen]="showConfirmModal()"
+  [title]="confirmModalTitle"
+  [description]="confirmModalDescription"
+  confirmText="Confirm"
+  cancelText="Close"
+  (confirmed)="onConfirmed()"
+  (closed)="onClosed()"
+></app-confirm-modal>

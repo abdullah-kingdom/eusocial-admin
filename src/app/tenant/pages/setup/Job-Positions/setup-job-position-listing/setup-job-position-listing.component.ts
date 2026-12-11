@@ -1,9 +1,14 @@
 import { Component, HostListener, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TenantJobPositionService } from '../../../../../services/tenant-job-position.service';
+import { TenantDepartmentService } from '../../../../../services/tenant-department.service';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../../../../../environments/environment.prod';
 import { BulkSelectionState, toNumericIds } from '../../../../../shared/dynamic-listing/bulk-selection.state';
+import {
+  GlobalFilterField,
+  GlobalFilterValue,
+} from '../../../../../shared/global-filter/global-filter.types';
 import { TenantPermissionService } from '../../../../../services/tenant-permission.service';
 import { PERMISSIONS } from '../../../../../constants/permissions';
 
@@ -64,7 +69,32 @@ export class SetupJobPositionListingComponent {
 
   /** Client-side label filter over the current page. Name search still uses the API. */
   departmentFilter = '';
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Department names for the filter dropdown (from Departments API when available). */
+  private departmentFilterOptions: string[] = [];
+
+  private readonly tenantDepartment = inject(TenantDepartmentService);
+
+  /**
+   * Stable fields reference for app-global-filter.
+   * A getter that returns a new array each CD cycle retriggers the filter
+   * fields effect and immediately closes the Department dropdown.
+   */
+  readonly listingFilterFields: GlobalFilterField[] = [
+    {
+      key: 'name',
+      label: 'Name',
+      type: 'text',
+      placeholder: 'Search positions',
+    },
+    {
+      key: 'department',
+      label: 'Department',
+      type: 'select',
+      placeholder: 'All departments',
+      standaloneSelect: true,
+      options: [],
+    },
+  ];
 
   get deleteConfirmDescription(): string {
     const name = this.pendingDeleteName.trim();
@@ -80,7 +110,42 @@ export class SetupJobPositionListingComponent {
   constructor( private tenantJobPosition: TenantJobPositionService, private router: Router, private toastr: ToastrService) {}
 
   ngOnInit(): void {
+    this.loadDepartmentFilterOptions();
     this.loadJobPositions();
+  }
+
+  private loadDepartmentFilterOptions(): void {
+    this.tenantDepartment.getDepartments({ page: 1, limit: 100 }).subscribe({
+      next: (res) => {
+        const names = (Array.isArray(res?.data) ? res.data : [])
+          .map((dept) => String(dept?.name ?? '').trim())
+          .filter(Boolean);
+        this.departmentFilterOptions = [...new Set(names)].sort((a, b) =>
+          a.localeCompare(b),
+        );
+        this.syncDepartmentFilterOptions();
+      },
+      error: () => {
+        // Fall back to names derived from the current job-position page.
+        this.departmentFilterOptions = [];
+        this.syncDepartmentFilterOptions();
+      },
+    });
+  }
+
+  /** Mutate options in place so the global-filter fields input keeps a stable reference. */
+  private syncDepartmentFilterOptions(): void {
+    const departmentField = this.listingFilterFields.find(
+      (field) => field.key === 'department',
+    );
+    if (!departmentField) {
+      return;
+    }
+    departmentField.options = this.departmentOptions().map((name) => ({
+      id: name,
+      name,
+      value: name,
+    }));
   }
 
   /**
@@ -251,10 +316,12 @@ export class SetupJobPositionListingComponent {
         this.page = Number(res?.meta?.page) || 1;
         this.lastPage = Number(res?.meta?.lastPage) || 1;
         this.isLoading = false;
+        this.syncDepartmentFilterOptions();
       },
       error: () => {
         this.jobPositions = [];
         this.total = 0;
+        this.syncDepartmentFilterOptions();
         this.isLoading = false;
         this.bulkSelection.clear();
       },
@@ -541,18 +608,8 @@ nextPage(): void {
     this.openMenuId = jobId;
   }
 
-  onListingSearch(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    if (this.searchTimer) {
-      clearTimeout(this.searchTimer);
-    }
-    this.searchTimer = setTimeout(() => {
-      this.onFilterSearch({ name: value.trim() });
-    }, 300);
-  }
-
   departmentOptions(): string[] {
-    const names = new Set<string>();
+    const names = new Set<string>(this.departmentFilterOptions);
     for (const job of this.jobPositions) {
       const label = this.departmentLabel(job);
       if (label) {
@@ -562,9 +619,23 @@ nextPage(): void {
     return [...names].sort((a, b) => a.localeCompare(b));
   }
 
-  onDepartmentFilter(event: Event): void {
-    this.departmentFilter = (event.target as HTMLSelectElement).value;
+  onListingFilterSearch(raw: GlobalFilterValue): void {
+    const name = String(raw['name'] ?? '').trim();
+    const department = String(raw['department'] ?? '').trim();
+    this.departmentFilter = department;
     this.openMenuId = null;
+    this.filters = name ? { name } : {};
+    this.bulkSelection.clear();
+    this.page = 1;
+    this.loadJobPositions(this.page);
+  }
+
+  onListingFilterClear(): void {
+    this.departmentFilter = '';
+    this.filters = {};
+    this.bulkSelection.clear();
+    this.page = 1;
+    this.loadJobPositions(this.page);
   }
 
   visibleJobPositions(): any[] {
@@ -635,18 +706,4 @@ nextPage(): void {
     return count === 1 ? '1 form' : `${count} forms`;
   }
 
-  onFilterSearch(filters: any): void {
-    this.departmentFilter = '';
-    this.filters = filters;
-    this.bulkSelection.clear();
-    this.page = 1;
-    this.loadJobPositions(this.page);
-  }
-
-  onFilterClear(): void {
-    this.filters = {};
-    this.bulkSelection.clear();
-    this.page = 1;
-    this.loadJobPositions(this.page);
-  }
 }

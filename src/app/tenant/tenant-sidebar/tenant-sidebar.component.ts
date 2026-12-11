@@ -95,6 +95,11 @@ export class TenantSidebarComponent {
       );
   }
 
+  canSeeDepartments(): boolean {
+    return this.permissions.hasModuleAccess(PERMISSION_MODULES.DEPARTMENTS)
+      || this.permissions.hasPermissionName(PERMISSIONS.DEPARTMENTS.VIEW);
+  }
+
   canSeeItems(): boolean {
     return this.permissions.hasModuleAccess(PERMISSION_MODULES.ITEMS)
       || this.permissions.hasPermissionName(PERMISSIONS.ITEMS.VIEW);
@@ -143,7 +148,11 @@ export class TenantSidebarComponent {
 
   /** Admin-only setup entries (still gated by permissions for tenant_admin). */
   canSeeAdminOnlySetup(): boolean {
-    return !this.isEmployee && (this.canSeeJobPositions() || this.canSeeReportingGroups());
+    return !this.isEmployee && (
+      this.canSeeJobPositions()
+      || this.canSeeDepartments()
+      || this.canSeeReportingGroups()
+    );
   }
 
   get showSetupMenu(): boolean {

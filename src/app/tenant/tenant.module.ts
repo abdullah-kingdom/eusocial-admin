@@ -22,6 +22,8 @@ import { SetupItemComponent } from './pages/setup/Items/setup-item/setup-item.co
 import { SetupUserComponent } from './pages/setup/Users/setup-user/setup-user.component';
 import { SetupUsersListing } from './pages/setup/Users/setup-users-listing/setup-users-listing';
 import { SetupJobPositionListingComponent } from './pages/setup/Job-Positions/setup-job-position-listing/setup-job-position-listing.component';
+import { SetupDepartmentListingComponent } from './pages/setup/Departments/setup-department-listing/setup-department-listing.component';
+import { SetupDepartmentComponent } from './pages/setup/Departments/setup-department/setup-department.component';
 import { LocationComponent } from './pages/extra-management/location/location.component';
 import { LocationListingComponent } from './pages/extra-management/location-listing/location-listing.component';
 import { SetupVendorsListing } from './pages/setup/Vendor/setup-vendors-listing/setup-vendors-listing';
@@ -48,6 +50,8 @@ import { TenantProfileComponent } from './pages/profile/tenant-profile.component
     SetupUsersListing,
     SetupJobPositionComponent,
     SetupJobPositionListingComponent,
+    SetupDepartmentListingComponent,
+    SetupDepartmentComponent,
     TenantLoginComponent,
     TenantForgotPasswordComponent,
     TenantResetPasswordComponent,

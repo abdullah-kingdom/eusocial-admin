@@ -22,6 +22,8 @@ import { SetupUserComponent } from './pages/setup/Users/setup-user/setup-user.co
 import { SetupUsersListing } from './pages/setup/Users/setup-users-listing/setup-users-listing';
 
 import { SetupJobPositionListingComponent } from './pages/setup/Job-Positions/setup-job-position-listing/setup-job-position-listing.component';
+import { SetupDepartmentListingComponent } from './pages/setup/Departments/setup-department-listing/setup-department-listing.component';
+import { SetupDepartmentComponent } from './pages/setup/Departments/setup-department/setup-department.component';
 
 import { LocationComponent } from './pages/extra-management/location/location.component';
 import { LocationListingComponent } from './pages/extra-management/location-listing/location-listing.component';
@@ -245,6 +247,25 @@ const routes: Routes = [
             component: SetupJobPositionComponent,
             canActivate: [permissionGuard],
             data: { permission: PERMISSIONS.JOB_POSITIONS.EDIT },
+          },
+
+          {
+            path: 'departments',
+            component: SetupDepartmentListingComponent,
+            canActivate: [permissionGuard],
+            data: { permission: PERMISSIONS.DEPARTMENTS.VIEW },
+          },
+          {
+            path: 'departments/create',
+            component: SetupDepartmentComponent,
+            canActivate: [permissionGuard],
+            data: { permission: PERMISSIONS.DEPARTMENTS.CREATE },
+          },
+          {
+            path: 'departments/edit/:id',
+            component: SetupDepartmentComponent,
+            canActivate: [permissionGuard],
+            data: { permission: PERMISSIONS.DEPARTMENTS.EDIT },
           },
 
           {
