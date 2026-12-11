@@ -61,6 +61,14 @@ export class SetupReportingGroup implements OnInit {
 
   readonly groups = this.reportingGroupService.groups;
   readonly loading = signal(false);
+  readonly page = signal(1);
+  readonly lastPage = signal(1);
+  readonly total = signal(0);
+  private readonly pageSize = signal(environment.limit || DEFAULT_PAGE_SIZE);
+  readonly pageSizeValue = computed(() => this.pageSize());
+  readonly showPagination = computed(
+    () => !this.loading() && this.groups().length > 0,
+  );
   readonly expandedGroupIds = signal<Set<string>>(new Set());
   readonly expandedCategoryIds = signal<Set<string>>(new Set());
 
