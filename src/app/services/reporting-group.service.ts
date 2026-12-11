@@ -1,6 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   ReportingGroup,
@@ -54,14 +54,38 @@ export class ReportingGroupService {
 
   readonly groups = this.groupsSignal.asReadonly();
 
-  /** Fetch all reporting groups from the API. */
-  loadGroups(page = 1, limit = 500): Observable<unknown> {
-    return this.http.get(`${this.baseUrl}?page=${page}&limit=${limit}`).pipe(
-      tap((response) => {
+  /**
+   * Fetch reporting groups from the API.
+   * Default limit stays high for option-cache callers (Item form / login reload).
+   * Listing pages pass an explicit page size (same meta shape as Users/Items/Vendors).
+   */
+  loadGroups(
+    page = 1,
+    limit = 500,
+    search = '',
+  ): Observable<{
+    groups: ReportingGroup[];
+    meta: { page: number; lastPage: number; total: number };
+  }> {
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+    });
+    const query = search.trim();
+    if (query) {
+      params.set('search', query);
+    }
+
+    return this.http.get(`${this.baseUrl}?${params.toString()}`).pipe(
+      map((response) => {
         const raw = this.extractGroups(response);
-        const normalized = raw.map((g) => this.normalizeGroup(g));
-        this.groupsSignal.set(normalized);
-      })
+        const groups = raw.map((g) => this.normalizeGroup(g));
+        const meta = this.extractListMeta(response, page, groups.length);
+        return { groups, meta };
+      }),
+      tap(({ groups }) => {
+        this.groupsSignal.set(groups);
+      }),
     );
   }
 
@@ -75,6 +99,31 @@ export class ReportingGroupService {
 
   createGroup(name: string): Observable<unknown> {
     return this.http.post(this.baseUrl, { name });
+  }
+
+  /**
+   * Append a newly created group to the in-memory listing without reloading.
+   * Returns false when the create response cannot be normalized (caller may reload).
+   */
+  tryAppendCreatedGroup(response: unknown, fallbackName: string): boolean {
+    const raw = this.extractSingleGroup(response);
+    if (!raw || raw.id == null || String(raw.id).trim() === '') {
+      return false;
+    }
+
+    const group = this.normalizeGroup({
+      ...raw,
+      name: raw.name || fallbackName,
+    });
+
+    this.groupsSignal.update((current) => {
+      if (current.some((item) => item.id === group.id)) {
+        return current.map((item) => (item.id === group.id ? group : item));
+      }
+      return [...current, group];
+    });
+
+    return true;
   }
 
   updateGroup(id: string, name: string): Observable<unknown> {
@@ -213,6 +262,81 @@ export class ReportingGroupService {
     }
 
     return [];
+  }
+
+  private extractListMeta(
+    response: unknown,
+    requestedPage: number,
+    pageCount: number,
+  ): { page: number; lastPage: number; total: number } {
+    const fallback = {
+      page: requestedPage,
+      lastPage: 1,
+      total: pageCount,
+    };
+
+    if (!response || typeof response !== 'object') {
+      return fallback;
+    }
+
+    const record = response as Record<string, unknown>;
+    const meta =
+      record['meta'] && typeof record['meta'] === 'object'
+        ? (record['meta'] as Record<string, unknown>)
+        : record;
+
+    const page = Number(meta['page'] ?? meta['current_page'] ?? requestedPage);
+    const lastPage = Number(
+      meta['lastPage'] ?? meta['last_page'] ?? meta['totalPages'] ?? 1,
+    );
+    const total = Number(meta['total'] ?? meta['totalCount'] ?? pageCount);
+
+    return {
+      page: Number.isFinite(page) && page > 0 ? page : requestedPage,
+      lastPage: Number.isFinite(lastPage) && lastPage > 0 ? lastPage : 1,
+      total: Number.isFinite(total) && total >= 0 ? total : pageCount,
+    };
+  }
+
+  private extractSingleGroup(response: unknown): ReportingGroupApiResponse | null {
+    if (!response || typeof response !== 'object') {
+      return null;
+    }
+
+    if (Array.isArray(response)) {
+      const first = response[0];
+      return first && typeof first === 'object'
+        ? (first as ReportingGroupApiResponse)
+        : null;
+    }
+
+    const record = response as Record<string, unknown>;
+
+    if (record['id'] != null) {
+      return record as ReportingGroupApiResponse;
+    }
+
+    for (const key of ['data', 'reportingGroup', 'group', 'reportingGroups']) {
+      const nested = record[key];
+      if (Array.isArray(nested) && nested[0] && typeof nested[0] === 'object') {
+        return nested[0] as ReportingGroupApiResponse;
+      }
+      if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+        const nestedRecord = nested as Record<string, unknown>;
+        if (nestedRecord['id'] != null) {
+          return nested as ReportingGroupApiResponse;
+        }
+        if (
+          nestedRecord['data'] &&
+          typeof nestedRecord['data'] === 'object' &&
+          !Array.isArray(nestedRecord['data'])
+        ) {
+          return nestedRecord['data'] as ReportingGroupApiResponse;
+        }
+      }
+    }
+
+    return null;
   }
 
   private normalizeGroup(raw: ReportingGroupApiResponse): ReportingGroup {

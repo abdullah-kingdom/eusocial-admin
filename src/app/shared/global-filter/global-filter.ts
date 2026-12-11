@@ -36,6 +36,8 @@ import {
 import {
   FilterLocationFields,
   GlobalFilterField,
+  GlobalFilterHierarchicalChild,
+  GlobalFilterHierarchicalGroup,
   GlobalFilterOption,
   GlobalFilterValue,
 } from './global-filter.types';
@@ -259,6 +261,19 @@ export class GlobalFilterComponent {
         ...current,
         [field.key]: currentLimit + LOCATION_FILTER_OPTION_PAGE_SIZE,
       };
+    });
+  }
+
+  selectHierarchicalChild(
+    field: GlobalFilterField,
+    group: GlobalFilterHierarchicalGroup,
+    child: GlobalFilterHierarchicalChild,
+  ): void {
+    this.selectOption(field, {
+      id: child.id,
+      name: `${group.name} / ${child.name}`,
+      label: `${group.name} / ${child.name}`,
+      value: child.id,
     });
   }
 

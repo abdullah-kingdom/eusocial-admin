@@ -9,7 +9,7 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     heading: 'Basic info',
     entries: [
       { key: 'vendor_name', label: 'Vendor name', icon: 'id-card', fields: [{ type: 'text', label: 'Vendor name' }] },
-      { key: 'phone', label: 'Phone', icon: 'phone', fields: [{ type: 'text', label: 'Phone' }] },
+      { key: 'phone', label: 'Phone', icon: 'phone', fields: [{ type: 'number', label: 'Phone' }] },
       { key: 'email', label: 'Email', icon: 'mail', fields: [{ type: 'email', label: 'Email' }] },
       {
         key: 'address',
@@ -17,9 +17,54 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         icon: 'pin',
         fields: [
           { type: 'text', label: 'Address' },
-          { type: 'select', label: 'Country' },
-          { type: 'select', label: 'State' },
-          { type: 'select', label: 'City' },
+          {
+            type: 'select',
+            label: 'Country',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'countries',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+          {
+            type: 'select',
+            label: 'State',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'states',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+          {
+            type: 'select',
+            label: 'City',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'cities',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
         ],
       },
       { key: 'tax_id', label: 'Tax ID', icon: 'id-card', fields: [{ type: 'text', label: 'Tax ID' }] },
@@ -49,7 +94,25 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         icon: 'calendar',
         fields: [{ type: 'checkbox', label: 'Delivery days', config: { options: weekdayOptions } }],
       },
-      { key: 'ordering_method', label: 'Ordering method', icon: 'send', fields: [{ type: 'select', label: 'Ordering method' }] },
+      {
+        key: 'ordering_method',
+        label: 'Ordering method',
+        icon: 'send',
+        fields: [
+          {
+            type: 'select',
+            label: 'Ordering method',
+            config: {
+              selectionType: 'multi',
+              options: [
+                { label: 'Phone Call', value: 'Phone Call' },
+                { label: 'Online Portal', value: 'Online Portal' },
+                { label: 'Email', value: 'Email' },
+              ],
+            },
+          },
+        ],
+      },
       { key: 'minimum_order', label: 'Minimum order', icon: 'money', fields: [{ type: 'price', label: 'Minimum order' }] },
       { key: 'lead_times', label: 'Lead times', icon: 'clock', fields: [{ type: 'text', label: 'Lead times' }] },
       { key: 'shipping_rules', label: 'Shipping rules', icon: 'truck', fields: [{ type: 'textarea', label: 'Shipping rules' }] },
@@ -59,7 +122,24 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     id: 'billing-compliance',
     heading: 'Billing & compliance',
     entries: [
-      { key: 'payment_terms', label: 'Payment terms', icon: 'money', fields: [{ type: 'select', label: 'Payment terms' }] },
+      {
+        key: 'payment_terms',
+        label: 'Payment terms',
+        icon: 'money',
+        fields: [
+          {
+            type: 'select',
+            label: 'Payment terms',
+            config: {
+              options: [
+                { label: 'Due on Receipt', value: 'Due on Receipt' },
+                { label: 'COD (Cash on Delivery)', value: 'COD (Cash on Delivery)' },
+                { label: 'Advance Payment', value: 'Advance Payment' },
+              ],
+            },
+          },
+        ],
+      },
       { key: 'instructions', label: 'Instructions', icon: 'list', fields: [{ type: 'textarea', label: 'Instructions' }] },
     ],
   },

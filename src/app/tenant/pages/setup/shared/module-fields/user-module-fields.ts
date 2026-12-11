@@ -17,7 +17,62 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
       },
       { key: 'email', label: 'Email address', icon: 'mail', fields: [{ type: 'email', label: 'Email address' }] },
       { key: 'phone_number', label: 'Phone number', icon: 'phone', fields: [{ type: 'number', label: 'Phone number' }] },
-      { key: 'address', label: 'Address', icon: 'pin', fields: [{ type: 'textarea', label: 'Address' }] },
+      {
+        key: 'address',
+        label: 'Address',
+        icon: 'pin',
+        fields: [
+          { type: 'text', label: 'Address' },
+          {
+            type: 'select',
+            label: 'Country',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'countries',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+          {
+            type: 'select',
+            label: 'State',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'states',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+          {
+            type: 'select',
+            label: 'City',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'cities',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+        ],
+      },
     ],
   },
   {

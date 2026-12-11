@@ -39,8 +39,36 @@ describe('SetupReportingGroup listing actions', () => {
 
     const service = {
       groups: groups.asReadonly(),
-      loadGroups: jasmine.createSpy('loadGroups').and.returnValue(of(null)),
-      createGroup: jasmine.createSpy('createGroup').and.returnValue(of({})),
+      loadGroups: jasmine
+        .createSpy('loadGroups')
+        .and.callFake((page = 1, _limit = 15, _search = '') =>
+          of({
+            groups: groups(),
+            meta: {
+              page,
+              lastPage: Math.max(1, Number(page) || 1),
+              total: groups().length,
+            },
+          }),
+        ),
+      createGroup: jasmine
+        .createSpy('createGroup')
+        .and.returnValue(of({ id: 3, name: 'Seafood', reportingCategories: [] })),
+      tryAppendCreatedGroup: jasmine
+        .createSpy('tryAppendCreatedGroup')
+        .and.callFake((response: { id?: number; name?: string }, fallbackName: string) => {
+          groups.update((current) => [
+            ...current,
+            {
+              id: String(response?.id ?? '3'),
+              name: response?.name || fallbackName,
+              categories: [],
+              createdAt: '',
+              updatedAt: '',
+            },
+          ]);
+          return true;
+        }),
       updateGroup: jasmine.createSpy('updateGroup').and.returnValue(of({})),
       deleteGroup: jasmine.createSpy('deleteGroup').and.returnValue(of({})),
       addCategory: jasmine.createSpy('addCategory').and.returnValue(of({})),
@@ -69,13 +97,29 @@ describe('SetupReportingGroup listing actions', () => {
 
   afterEach(() => TestBed.resetTestingModule());
 
-  it('filters the listing by group name without calling the API again', () => {
+  it('resets to page 1 and reloads when searching groups', () => {
     const { component, service } = create();
 
-    component.groupSearch.set('prod');
+    component.onGroupSearchChange('prod');
 
-    expect(component.visibleGroups().map((group) => group.name)).toEqual(['Produce']);
-    expect(service.loadGroups).not.toHaveBeenCalled();
+    expect(component.groupSearch()).toBe('prod');
+    expect(component.page()).toBe(1);
+    expect(service.loadGroups).toHaveBeenCalledWith(1, component.pageSizeValue(), 'prod');
+  });
+
+  it('navigates pages with the shared pagination controls', () => {
+    const { component, service } = create();
+    component.page.set(2);
+    component.lastPage.set(3);
+    service.loadGroups.calls.reset();
+
+    component.nextPage();
+    expect(service.loadGroups).toHaveBeenCalledWith(3, component.pageSizeValue(), '');
+    expect(component.page()).toBe(3);
+
+    component.prevPage();
+    expect(service.loadGroups).toHaveBeenCalledWith(2, component.pageSizeValue(), '');
+    expect(component.page()).toBe(2);
   });
 
   it('counts assigned items and labels an empty count as None', () => {
@@ -89,7 +133,7 @@ describe('SetupReportingGroup listing actions', () => {
   });
 
   it('creates a group from the inline name and rejects a blank name', () => {
-    const { component, service, toastr } = create();
+    const { component, service, toastr, groups } = create();
 
     component.openCreateGroup();
     component.modalName.set('   ');
@@ -102,6 +146,10 @@ describe('SetupReportingGroup listing actions', () => {
     component.saveModal();
 
     expect(service.createGroup).toHaveBeenCalledWith('Seafood');
+    expect(service.tryAppendCreatedGroup).toHaveBeenCalled();
+    expect(service.loadGroups).not.toHaveBeenCalled();
+    expect(toastr.success).toHaveBeenCalledWith('Reporting group created');
+    expect(groups().map((group) => group.name)).toContain('Seafood');
   });
 
   it('edits a group through the existing update call', () => {
