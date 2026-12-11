@@ -4,6 +4,7 @@ export interface Department {
   name: string;
   description?: string | null;
   is_active: boolean;
+  job_position_count?: number | null;
   /** Count of Job Positions assigned to this department (when API provides it). */
   positions_count?: number | null;
   positions?: unknown[] | null;

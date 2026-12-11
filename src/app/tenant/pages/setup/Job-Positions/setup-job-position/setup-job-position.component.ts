@@ -1,9 +1,10 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { TenantJobPositionService } from '../../../../../services/tenant-job-position.service';
 import { TenantDepartmentService } from '../../../../../services/tenant-department.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ToastrService } from 'ngx-toastr';
 import { Department } from '../../../../../interfaces/department';
+import { DropdownOverlayService } from '../../../../../shared/directives/dropdown-panel/dropdown-overlay.service';
 
 export interface JobPermissionItem {
   id: number;
@@ -43,7 +44,9 @@ export class SetupJobPositionComponent {
   /** Optional department assignment (`departmentId` on create/update). */
   departmentId: number | null = null;
   departmentOptions: JobDepartmentOption[] = [];
+  departmentSearchQuery = '';
   isLoadingDepartments = false;
+  private readonly dropdownOverlay = inject(DropdownOverlayService);
   selectedPermissionIds: number[] = [];
   permissionsTouched = false;
 
@@ -131,6 +134,44 @@ export class SetupJobPositionComponent {
     );
   }
 
+  get filteredSelectableDepartments(): JobDepartmentOption[] {
+    const query = this.departmentSearchQuery.trim().toLowerCase();
+    if (!query) {
+      return this.selectableDepartments;
+    }
+    return this.selectableDepartments.filter((dept) =>
+      this.departmentOptionLabel(dept).toLowerCase().includes(query),
+    );
+  }
+
+  get departmentDisplayLabel(): string {
+    if (!this.departmentId) {
+      return 'No department';
+    }
+    const selected = this.departmentOptions.find((dept) => dept.id === this.departmentId);
+    return selected ? this.departmentOptionLabel(selected) : 'No department';
+  }
+
+  departmentOptionLabel(dept: JobDepartmentOption): string {
+    return dept.is_active ? dept.name : `${dept.name} (Inactive)`;
+  }
+
+  onDepartmentSearch(event: Event): void {
+    this.departmentSearchQuery = (event.target as HTMLInputElement).value;
+  }
+
+  selectDepartment(dept: JobDepartmentOption | null): void {
+    this.departmentId = dept?.id ?? null;
+    this.departmentSearchQuery = '';
+    this.dropdownOverlay.close();
+  }
+
+  clearDepartment(event: Event): void {
+    event.stopPropagation();
+    this.departmentId = null;
+    this.departmentSearchQuery = '';
+  }
+
   loadDepartments(): void {
     this.isLoadingDepartments = true;
     this.tenantDepartment.getDepartments({ page: 1, limit: 100 }).subscribe({
@@ -189,15 +230,6 @@ export class SetupJobPositionComponent {
     });
   }
 
-  onDepartmentChange(raw: string): void {
-    const value = String(raw ?? '').trim();
-    if (!value) {
-      this.departmentId = null;
-      return;
-    }
-    const id = Number(value);
-    this.departmentId = Number.isFinite(id) && id > 0 ? id : null;
-  }
 
   private extractCreatedId(res: any): number | null {
     const candidate =

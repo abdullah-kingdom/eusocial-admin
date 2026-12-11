@@ -9,6 +9,10 @@ import {
   toNumericIds,
 } from '../../../../../shared/dynamic-listing/bulk-selection.state';
 import { DEFAULT_PAGE_SIZE } from '../../../../../shared/dynamic-listing/page-size.utils';
+import {
+  GlobalFilterField,
+  GlobalFilterValue,
+} from '../../../../../shared/global-filter/global-filter.types';
 import { TenantDepartmentService } from '../../../../../services/tenant-department.service';
 import { TenantPermissionService } from '../../../../../services/tenant-permission.service';
 
@@ -41,6 +45,27 @@ export class SetupDepartmentListingComponent implements OnInit, OnDestroy {
   searchQuery = '';
   activeFilter: ActiveFilterValue = '';
 
+  /** Same Active select pattern as Users/Items/Vendors Setup listings. */
+  readonly listingFilterFields: GlobalFilterField[] = [
+    {
+      key: 'search',
+      label: 'Search',
+      type: 'text',
+      placeholder: 'Search by name or description',
+    },
+    {
+      key: 'is_active',
+      label: 'Active',
+      type: 'select',
+      placeholder: 'All statuses',
+      standaloneSelect: true,
+      options: [
+        { id: 'true', name: 'Active', value: 'true' },
+        { id: 'false', name: 'Inactive', value: 'false' },
+      ],
+    },
+  ];
+
   bulkSelection = new BulkSelectionState();
   showDeleteConfirmModal = false;
   showBulkDeleteConfirmModal = false;
@@ -53,7 +78,6 @@ export class SetupDepartmentListingComponent implements OnInit, OnDestroy {
   /** Row ids currently saving an Active toggle. */
   private readonly togglingActiveIds = new Set<number>();
 
-  private searchTimer: ReturnType<typeof setTimeout> | null = null;
   private loadSub: Subscription | null = null;
 
   get deleteConfirmDescription(): string {
@@ -72,9 +96,6 @@ export class SetupDepartmentListingComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.searchTimer) {
-      clearTimeout(this.searchTimer);
-    }
     this.loadSub?.unsubscribe();
   }
 
@@ -121,21 +142,24 @@ export class SetupDepartmentListingComponent implements OnInit, OnDestroy {
     });
   }
 
-  onListingSearch(event: Event): void {
-    const value = (event.target as HTMLInputElement).value;
-    if (this.searchTimer) {
-      clearTimeout(this.searchTimer);
+  onListingFilterSearch(raw: GlobalFilterValue): void {
+    this.searchQuery = String(raw['search'] ?? '').trim();
+    const activeRaw = raw['is_active'];
+    if (activeRaw === true || activeRaw === 'true') {
+      this.activeFilter = 'true';
+    } else if (activeRaw === false || activeRaw === 'false') {
+      this.activeFilter = 'false';
+    } else {
+      this.activeFilter = '';
     }
-    this.searchTimer = setTimeout(() => {
-      this.searchQuery = value.trim();
-      this.bulkSelection.clear();
-      this.page = 1;
-      this.loadDepartments(1);
-    }, 300);
+    this.bulkSelection.clear();
+    this.page = 1;
+    this.loadDepartments(1);
   }
 
-  onActiveFilterChange(event: Event): void {
-    this.activeFilter = (event.target as HTMLSelectElement).value as ActiveFilterValue;
+  onListingFilterClear(): void {
+    this.searchQuery = '';
+    this.activeFilter = '';
     this.bulkSelection.clear();
     this.page = 1;
     this.loadDepartments(1);
