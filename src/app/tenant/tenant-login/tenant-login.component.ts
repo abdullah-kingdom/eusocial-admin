@@ -10,9 +10,8 @@ import { TenantProfileService } from '../../services/tenant-profile.service';
 import { PortalService } from '../../services/portal.service';
 
 @Component({
-  selector: 'app-tenant-login',
-  standalone: false,
-
+    selector: 'app-tenant-login',
+    standalone: false,
     templateUrl: './tenant-login.component.html',
     styleUrl: '/tenant-login.component.scss'
   })
@@ -21,6 +20,7 @@ import { PortalService } from '../../services/portal.service';
     submitted = false;
     loading = false;
     errorMessage = '';
+    showPassword = false;
 
       private readonly locationCache = inject(LocationCacheService);
       private readonly reportingGroupService = inject(ReportingGroupService);
@@ -50,6 +50,10 @@ import { PortalService } from '../../services/portal.service';
   // easy access
   get f() {
     return this.loginForm.controls;
+  }
+
+  togglePassword(): void {
+    this.showPassword = !this.showPassword;
   }
 
  onSubmit(): void {
