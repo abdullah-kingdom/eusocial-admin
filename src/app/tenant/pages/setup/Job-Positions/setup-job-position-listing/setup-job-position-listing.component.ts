@@ -74,29 +74,27 @@ export class SetupJobPositionListingComponent {
 
   private readonly tenantDepartment = inject(TenantDepartmentService);
 
-  /** Search + Department filter — same custom select UI as Setup Active filters. */
-  get listingFilterFields(): GlobalFilterField[] {
-    return [
-      {
-        key: 'name',
-        label: 'Name',
-        type: 'text',
-        placeholder: 'Search positions',
-      },
-      {
-        key: 'department',
-        label: 'Department',
-        type: 'select',
-        placeholder: 'All departments',
-        standaloneSelect: true,
-        options: this.departmentOptions().map((name) => ({
-          id: name,
-          name,
-          value: name,
-        })),
-      },
-    ];
-  }
+  /**
+   * Stable fields reference for app-global-filter.
+   * A getter that returns a new array each CD cycle retriggers the filter
+   * fields effect and immediately closes the Department dropdown.
+   */
+  readonly listingFilterFields: GlobalFilterField[] = [
+    {
+      key: 'name',
+      label: 'Name',
+      type: 'text',
+      placeholder: 'Search positions',
+    },
+    {
+      key: 'department',
+      label: 'Department',
+      type: 'select',
+      placeholder: 'All departments',
+      standaloneSelect: true,
+      options: [],
+    },
+  ];
 
   get deleteConfirmDescription(): string {
     const name = this.pendingDeleteName.trim();
@@ -125,12 +123,29 @@ export class SetupJobPositionListingComponent {
         this.departmentFilterOptions = [...new Set(names)].sort((a, b) =>
           a.localeCompare(b),
         );
+        this.syncDepartmentFilterOptions();
       },
       error: () => {
         // Fall back to names derived from the current job-position page.
         this.departmentFilterOptions = [];
+        this.syncDepartmentFilterOptions();
       },
     });
+  }
+
+  /** Mutate options in place so the global-filter fields input keeps a stable reference. */
+  private syncDepartmentFilterOptions(): void {
+    const departmentField = this.listingFilterFields.find(
+      (field) => field.key === 'department',
+    );
+    if (!departmentField) {
+      return;
+    }
+    departmentField.options = this.departmentOptions().map((name) => ({
+      id: name,
+      name,
+      value: name,
+    }));
   }
 
   /**
@@ -301,10 +316,12 @@ export class SetupJobPositionListingComponent {
         this.page = Number(res?.meta?.page) || 1;
         this.lastPage = Number(res?.meta?.lastPage) || 1;
         this.isLoading = false;
+        this.syncDepartmentFilterOptions();
       },
       error: () => {
         this.jobPositions = [];
         this.total = 0;
+        this.syncDepartmentFilterOptions();
         this.isLoading = false;
         this.bulkSelection.clear();
       },
