@@ -77,6 +77,31 @@ export class ReportingGroupService {
     return this.http.post(this.baseUrl, { name });
   }
 
+  /**
+   * Append a newly created group to the in-memory listing without reloading.
+   * Returns false when the create response cannot be normalized (caller may reload).
+   */
+  tryAppendCreatedGroup(response: unknown, fallbackName: string): boolean {
+    const raw = this.extractSingleGroup(response);
+    if (!raw || raw.id == null || String(raw.id).trim() === '') {
+      return false;
+    }
+
+    const group = this.normalizeGroup({
+      ...raw,
+      name: raw.name || fallbackName,
+    });
+
+    this.groupsSignal.update((current) => {
+      if (current.some((item) => item.id === group.id)) {
+        return current.map((item) => (item.id === group.id ? group : item));
+      }
+      return [...current, group];
+    });
+
+    return true;
+  }
+
   updateGroup(id: string, name: string): Observable<unknown> {
     return this.http.put(`${this.baseUrl}/${id}`, { name });
   }
@@ -213,6 +238,47 @@ export class ReportingGroupService {
     }
 
     return [];
+  }
+
+  private extractSingleGroup(response: unknown): ReportingGroupApiResponse | null {
+    if (!response || typeof response !== 'object') {
+      return null;
+    }
+
+    if (Array.isArray(response)) {
+      const first = response[0];
+      return first && typeof first === 'object'
+        ? (first as ReportingGroupApiResponse)
+        : null;
+    }
+
+    const record = response as Record<string, unknown>;
+
+    if (record['id'] != null) {
+      return record as ReportingGroupApiResponse;
+    }
+
+    for (const key of ['data', 'reportingGroup', 'group', 'reportingGroups']) {
+      const nested = record[key];
+      if (Array.isArray(nested) && nested[0] && typeof nested[0] === 'object') {
+        return nested[0] as ReportingGroupApiResponse;
+      }
+      if (nested && typeof nested === 'object' && !Array.isArray(nested)) {
+        const nestedRecord = nested as Record<string, unknown>;
+        if (nestedRecord['id'] != null) {
+          return nested as ReportingGroupApiResponse;
+        }
+        if (
+          nestedRecord['data'] &&
+          typeof nestedRecord['data'] === 'object' &&
+          !Array.isArray(nestedRecord['data'])
+        ) {
+          return nestedRecord['data'] as ReportingGroupApiResponse;
+        }
+      }
+    }
+
+    return null;
   }
 
   private normalizeGroup(raw: ReportingGroupApiResponse): ReportingGroup {

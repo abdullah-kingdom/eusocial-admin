@@ -40,7 +40,24 @@ describe('SetupReportingGroup listing actions', () => {
     const service = {
       groups: groups.asReadonly(),
       loadGroups: jasmine.createSpy('loadGroups').and.returnValue(of(null)),
-      createGroup: jasmine.createSpy('createGroup').and.returnValue(of({})),
+      createGroup: jasmine
+        .createSpy('createGroup')
+        .and.returnValue(of({ id: 3, name: 'Seafood', reportingCategories: [] })),
+      tryAppendCreatedGroup: jasmine
+        .createSpy('tryAppendCreatedGroup')
+        .and.callFake((response: { id?: number; name?: string }, fallbackName: string) => {
+          groups.update((current) => [
+            ...current,
+            {
+              id: String(response?.id ?? '3'),
+              name: response?.name || fallbackName,
+              categories: [],
+              createdAt: '',
+              updatedAt: '',
+            },
+          ]);
+          return true;
+        }),
       updateGroup: jasmine.createSpy('updateGroup').and.returnValue(of({})),
       deleteGroup: jasmine.createSpy('deleteGroup').and.returnValue(of({})),
       addCategory: jasmine.createSpy('addCategory').and.returnValue(of({})),
@@ -89,7 +106,7 @@ describe('SetupReportingGroup listing actions', () => {
   });
 
   it('creates a group from the inline name and rejects a blank name', () => {
-    const { component, service, toastr } = create();
+    const { component, service, toastr, groups } = create();
 
     component.openCreateGroup();
     component.modalName.set('   ');
@@ -102,6 +119,10 @@ describe('SetupReportingGroup listing actions', () => {
     component.saveModal();
 
     expect(service.createGroup).toHaveBeenCalledWith('Seafood');
+    expect(service.tryAppendCreatedGroup).toHaveBeenCalled();
+    expect(service.loadGroups).not.toHaveBeenCalled();
+    expect(toastr.success).toHaveBeenCalledWith('Reporting group created');
+    expect(groups().map((group) => group.name)).toContain('Seafood');
   });
 
   it('edits a group through the existing update call', () => {

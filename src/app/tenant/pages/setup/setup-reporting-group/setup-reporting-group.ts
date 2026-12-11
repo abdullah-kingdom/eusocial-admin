@@ -411,13 +411,26 @@ export class SetupReportingGroup implements OnInit {
     request$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
+        next: (response) => {
           this.toastr.success(
             mode.includes('group')
               ? (mode === 'create-group' ? 'Reporting group created' : 'Reporting group updated')
               : (mode === 'add-category' ? 'Category added' : 'Category updated')
           );
           this.closeModal();
+
+          // Create Group: append the new row locally — avoid a full listing reload/flash.
+          if (mode === 'create-group') {
+            const appended = this.reportingGroupService.tryAppendCreatedGroup(
+              response,
+              name,
+            );
+            if (!appended) {
+              this.loadReportingGroups();
+            }
+            return;
+          }
+
           this.loadReportingGroups();
         },
         error: (error: unknown) => {
