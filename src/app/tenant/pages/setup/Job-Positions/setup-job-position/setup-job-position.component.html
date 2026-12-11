@@ -13,6 +13,7 @@
   ></app-setup-entity-header>
 
   <div class="w-full min-w-0 max-w-full rounded-xl border border-[#E5E7EB] bg-white p-4 shadow-sm sm:p-5">
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
     <div class="mb-4">
       <label class="mb-2 block text-[14px] font-medium text-[#000000]" for="job-position-name">
         Job position name <span class="text-[#F04438]">*</span>
@@ -28,6 +29,41 @@
       <p class="mt-2 text-[13px] text-[#5E5E5E]">
         Shown in Users, in form assignments and in reports.
       </p>
+    </div>
+
+    <div class="mb-5">
+      <label class="mb-2 block text-[14px] font-medium text-[#000000]" for="job-position-department">
+        Department
+      </label>
+      <div class="relative">
+        <select
+          id="job-position-department"
+          class="w-full appearance-none rounded-xl border border-[#BDBDBD] bg-white px-[13px] py-[11px] text-[15px] text-[#000000] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/25 disabled:cursor-not-allowed disabled:bg-[#F3F4F6]"
+          [ngModel]="departmentId ?? ''"
+          (ngModelChange)="onDepartmentChange($event)"
+          name="departmentId"
+          [disabled]="isLoadingDepartments"
+        >
+          <option value="">No department</option>
+          @for (dept of selectableDepartments; track dept.id) {
+            <option [value]="dept.id">
+              {{ dept.name }}@if (!dept.is_active) { (Inactive) }
+            </option>
+          }
+        </select>
+        <svg
+          class="pointer-events-none absolute right-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#6B7280]"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.168l3.71-3.938a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+        </svg>
+      </div>
+      <p class="mt-2 text-[13px] text-[#5E5E5E]">
+        Optional. Only active departments can be newly assigned.
+      </p>
+    </div>
     </div>
 
     <div class="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -138,7 +174,6 @@
           </table>
         </div>
       }
-
       @if (permissionsTouched && selectedPermissionIds.length === 0) {
         <div class="mt-4 flex items-center gap-2 text-sm font-medium text-[#F04438]">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -148,7 +183,6 @@
           <span>Please select at least one permission</span>
         </div>
       }
-
     <div class="mt-4 flex w-full flex-wrap items-center justify-between gap-3">
     <div>
       @if (isEditMode) {

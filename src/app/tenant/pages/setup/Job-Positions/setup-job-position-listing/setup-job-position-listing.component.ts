@@ -1,6 +1,7 @@
 import { Component, HostListener, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { TenantJobPositionService } from '../../../../../services/tenant-job-position.service';
+import { TenantDepartmentService } from '../../../../../services/tenant-department.service';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../../../../../environments/environment.prod';
 import { BulkSelectionState, toNumericIds } from '../../../../../shared/dynamic-listing/bulk-selection.state';
@@ -64,7 +65,11 @@ export class SetupJobPositionListingComponent {
 
   /** Client-side label filter over the current page. Name search still uses the API. */
   departmentFilter = '';
+  /** Department names for the filter dropdown (from Departments API when available). */
+  private departmentFilterOptions: string[] = [];
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private readonly tenantDepartment = inject(TenantDepartmentService);
 
   get deleteConfirmDescription(): string {
     const name = this.pendingDeleteName.trim();
@@ -80,7 +85,25 @@ export class SetupJobPositionListingComponent {
   constructor( private tenantJobPosition: TenantJobPositionService, private router: Router, private toastr: ToastrService) {}
 
   ngOnInit(): void {
+    this.loadDepartmentFilterOptions();
     this.loadJobPositions();
+  }
+
+  private loadDepartmentFilterOptions(): void {
+    this.tenantDepartment.getDepartments({ page: 1, limit: 100 }).subscribe({
+      next: (res) => {
+        const names = (Array.isArray(res?.data) ? res.data : [])
+          .map((dept) => String(dept?.name ?? '').trim())
+          .filter(Boolean);
+        this.departmentFilterOptions = [...new Set(names)].sort((a, b) =>
+          a.localeCompare(b),
+        );
+      },
+      error: () => {
+        // Fall back to names derived from the current job-position page.
+        this.departmentFilterOptions = [];
+      },
+    });
   }
 
   /**
@@ -552,7 +575,7 @@ nextPage(): void {
   }
 
   departmentOptions(): string[] {
-    const names = new Set<string>();
+    const names = new Set<string>(this.departmentFilterOptions);
     for (const job of this.jobPositions) {
       const label = this.departmentLabel(job);
       if (label) {
