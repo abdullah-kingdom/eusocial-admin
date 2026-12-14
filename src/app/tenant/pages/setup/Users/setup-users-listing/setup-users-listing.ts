@@ -29,6 +29,15 @@ import { PERMISSIONS } from '../../../../../constants/permissions';
 
 const USERS_LISTING_FILTER_EXCLUDE_TYPES: DynamicFieldType[] = ['image'];
 
+/** Static listing column — not part of the Form Builder schema. */
+const USERS_LAST_ACTIVE_COLUMN_ID = '__users_last_active';
+const USERS_LAST_ACTIVE_COLUMN: DynamicField = {
+  id: USERS_LAST_ACTIVE_COLUMN_ID,
+  name: 'last_active',
+  label: 'Last Active',
+  type: 'date',
+};
+
 @Component({
   selector: 'app-setup-users-listing',
   standalone: false,
@@ -67,8 +76,9 @@ export class SetupUsersListing {
   readonly defaultVisibleCount = 4;
   readonly usersListingFilterOptions = {
     excludeTypes: USERS_LISTING_FILTER_EXCLUDE_TYPES,
-    excludeNamePattern: /password/i,
-    excludeLabelPattern: /password/i,
+    // last_active is a static display column (API meta), not a searchable form field.
+    excludeNamePattern: /password|last_active/i,
+    excludeLabelPattern: /password|last\s*active/i,
   };
 
   readonly hasFormFields = computed(() => this.formFields().length > 0);
@@ -259,16 +269,21 @@ export class SetupUsersListing {
             return;
           }
 
-          const fields = normalizeFieldOrder(
-            (res.fields || []).filter((field) => field.name !== 'password'),
-          ) as DynamicField[];
+          const fields = this.withLastActiveColumn(
+            normalizeFieldOrder(
+              (res.fields || []).filter((field) => field.name !== 'password'),
+            ) as DynamicField[],
+          );
 
           this.formFields.set(fields);
 
-          const visibleColumns = getVisibleColumns(
+          const visibleColumns = this.ensureLastActiveVisible(
+            getVisibleColumns(
+              fields,
+              this.columnStorageKey,
+              this.defaultVisibleCount,
+            ),
             fields,
-            this.columnStorageKey,
-            this.defaultVisibleCount,
           );
           this.applyVisibleColumns(visibleColumns);
         },
@@ -378,7 +393,46 @@ export class SetupUsersListing {
       }
     }
 
+    // Always bind the static Last Active column to the API `last_active` value.
+    mapped['last_active'] = formatUsersListingLastActive(
+      record['last_active'] ?? record['lastActive'],
+    );
+
     return mapped;
+  }
+
+  /** Append the static Last Active column when the form schema does not already define one. */
+  private withLastActiveColumn(fields: DynamicField[]): DynamicField[] {
+    const hasLastActive = fields.some((field) => {
+      const name = String(field.name ?? '');
+      const label = String(field.label ?? '');
+      return (
+        /last[_\s-]?active/i.test(name) ||
+        /last[_\s-]?active/i.test(label) ||
+        field.id === USERS_LAST_ACTIVE_COLUMN_ID
+      );
+    });
+
+    if (hasLastActive) {
+      return fields;
+    }
+
+    return [...fields, { ...USERS_LAST_ACTIVE_COLUMN }];
+  }
+
+  /** Keep Last Active visible by default even when outside the first N columns. */
+  private ensureLastActiveVisible(
+    visibleColumns: DynamicField[],
+    allFields: DynamicField[],
+  ): DynamicField[] {
+    if (visibleColumns.some((field) => field.id === USERS_LAST_ACTIVE_COLUMN_ID)) {
+      return visibleColumns;
+    }
+
+    const lastActive = allFields.find(
+      (field) => field.id === USERS_LAST_ACTIVE_COLUMN_ID,
+    );
+    return lastActive ? [...visibleColumns, lastActive] : visibleColumns;
   }
 
   private mapFiltersToFieldIds(
@@ -394,4 +448,46 @@ export class SetupUsersListing {
 
     return mapped;
   }
+}
+
+/**
+ * Format API `last_active` for the listing column.
+ * Matches the Setup user header date/time style (without the "Last active" prefix,
+ * since the column label already provides that).
+ */
+function formatUsersListingLastActive(value: unknown): string {
+  if (value == null || value === '') {
+    return '—';
+  }
+
+  const text = String(value).trim();
+  if (!text) {
+    return '—';
+  }
+
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) {
+    return text;
+  }
+
+  const now = new Date();
+  const sameDay =
+    date.getFullYear() === now.getFullYear() &&
+    date.getMonth() === now.getMonth() &&
+    date.getDate() === now.getDate();
+
+  const time = date.toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
+  if (sameDay) {
+    return `today, ${time}`;
+  }
+
+  const day = date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+  return `${day}, ${time}`;
 }
