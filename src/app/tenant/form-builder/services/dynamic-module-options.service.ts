@@ -24,6 +24,8 @@ const MODULE_API_PATHS: Record<string, string> = {
   'job-position': '/jobpositions',
   'job-positions': '/jobpositions',
   jobpositions: '/jobpositions',
+  department: '/departments',
+  departments: '/departments',
   'reporting-group': '/reporting-groups',
   'reporting-groups': '/reporting-groups',
 };
@@ -530,6 +532,7 @@ export class DynamicModuleOptionsService {
 
     const hints: Array<{ match: RegExp; endpoint: string }> = [
       { match: /(^|_)job_?positions?(_id)?$/, endpoint: 'jobpositions' },
+      { match: /(^|_)departments?(_id)?$/, endpoint: 'departments' },
       { match: /(^|_)roles?(_id)?$/, endpoint: 'roles' },
       { match: /(^|_)vendors?(_id)?$/, endpoint: 'vendors' },
       { match: /(^|_)items?(_id)?$/, endpoint: 'items' },
