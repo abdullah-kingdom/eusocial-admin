@@ -1,3 +1,13 @@
+<app-confirm-modal
+  [isOpen]="showDeleteRowConfirm"
+  title="Delete row"
+  description="Delete this row and all of its fields? This cannot be undone."
+  confirmText="Delete"
+  cancelText="Cancel"
+  (confirmed)="confirmDeleteRow()"
+  (closed)="closeDeleteRowConfirm()"
+></app-confirm-modal>
+
 <div
   class="setup-layout-canvas flex flex-col gap-4 font-ibm"
   cdkDropList
@@ -140,93 +150,160 @@
 
       @if (!sectionCollapsed) {
         <div class="space-y-3 p-3 sm:p-4">
-          @for (row of section.rows; track row.id) {
-            <div class="rounded-xl border border-dashed border-[#E5E7EB] bg-white p-2.5 sm:p-3">
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-stretch">
-                <div
-                  class="min-w-0"
-                  [class.flex-1]="!rowCanAddColumn(row)"
-                  [style.flex]="rowCanAddColumn(row) ? '0 0 auto' : null"
-                  [style.width]="rowCanAddColumn(row) ? rowUsedFlexBasis(row) : '100%'"
-                  [style.max-width]="rowCanAddColumn(row) ? rowUsedFlexBasis(row) : null"
-                >
-                  @if (!row.fields.length) {
-                    <!--
-                      Empty rows cannot use app-form-canvas with widthAwareLayout:
-                      CDK horizontal orientation on an empty list never accepts
-                      palette enters. Use a dedicated sink (same pattern as the
-                      working "Add row" zone) while keeping the existing copy.
-                    -->
+          <div
+            class="setup-layout-rows space-y-3"
+            cdkDropList
+            [id]="sectionRowsListId(section.id)"
+            [cdkDropListData]="section.rows"
+            [cdkDropListDisabled]="interactionsDisabled"
+            [cdkDropListEnterPredicate]="rowDropListEnterPredicate"
+            (cdkDropListDropped)="onRowsDrop(section.id, $event)"
+          >
+            @for (row of section.rows; track row.id; let rowIndex = $index) {
+              <div
+                cdkDrag
+                cdkDragLockAxis="y"
+                [cdkDragData]="row"
+                [cdkDragDisabled]="interactionsDisabled"
+                class="setup-layout-row rounded-xl border border-dashed border-[#E5E7EB] bg-white p-2.5 sm:p-3"
+              >
+                <div *cdkDragPlaceholder class="setup-layout-row-placeholder"></div>
+
+                @if (!interactionsDisabled) {
+                  <div class="mb-2 flex items-center gap-1">
+                    <span
+                      cdkDragHandle
+                      class="inline-flex shrink-0 cursor-grab text-[#9CA3AF] active:cursor-grabbing"
+                      aria-hidden="true"
+                      title="Drag row"
+                    >
+                      <svg class="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
+                        <circle cx="5" cy="4" r="1.25" />
+                        <circle cx="11" cy="4" r="1.25" />
+                        <circle cx="5" cy="8" r="1.25" />
+                        <circle cx="11" cy="8" r="1.25" />
+                        <circle cx="5" cy="12" r="1.25" />
+                        <circle cx="11" cy="12" r="1.25" />
+                      </svg>
+                    </span>
+                    <p class="m-0 min-w-0 flex-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#9CA3AF]">
+                      Row {{ rowIndex + 1 }}
+                    </p>
+                    @if (!rowHasLockedField(row)) {
+                      <button
+                        type="button"
+                        class="rounded-md p-1.5 text-[#161616] transition hover:bg-gray-100"
+                        aria-label="Duplicate row"
+                        title="Duplicate"
+                        (click)="duplicateRow(section.id, row.id)"
+                      >
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <rect x="9" y="9" width="13" height="13" rx="2" />
+                          <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="rounded-md p-1.5 text-[#161616] transition hover:bg-red-50 hover:text-red-600"
+                        aria-label="Delete row"
+                        title="Delete"
+                        (click)="requestDeleteRow(section.id, row.id)"
+                      >
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                          <polyline points="3 6 5 6 21 6"></polyline>
+                          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+                  <div
+                    class="min-w-0"
+                    [class.flex-1]="!rowCanAddColumn(row)"
+                    [style.flex]="rowCanAddColumn(row) ? '0 0 auto' : null"
+                    [style.width]="rowCanAddColumn(row) ? rowUsedFlexBasis(row) : '100%'"
+                    [style.max-width]="rowCanAddColumn(row) ? rowUsedFlexBasis(row) : null"
+                  >
+                    @if (!row.fields.length) {
+                      <!--
+                        Empty rows cannot use app-form-canvas with widthAwareLayout:
+                        CDK horizontal orientation on an empty list never accepts
+                        palette enters. Use a dedicated sink (same pattern as the
+                        working "Add row" zone) while keeping the existing copy.
+                      -->
+                      <div
+                        cdkDropList
+                        [id]="rowCanvasListId(section.id, row.id)"
+                        [cdkDropListData]="emptyDropListData"
+                        [cdkDropListConnectedTo]="connectedDropLists"
+                        [cdkDropListDisabled]="interactionsDisabled"
+                        (cdkDropListDropped)="onEmptyRowDrop(section.id, row.id, $event)"
+                        class="setup-layout-empty-row flex min-h-[5.5rem] w-full flex-col items-center justify-center rounded-lg border border-dashed border-[#D1D5DB] bg-[#FAFAFA] px-4 py-8 text-center transition hover:border-[#FF9015] hover:bg-[#FFF5EB]"
+                        role="list"
+                        [attr.aria-label]="'Drop a field into ' + sectionDisplayName(section, sectionIndex)"
+                      >
+                        <p class="m-0 text-sm font-medium text-slate-600">
+                          Drag fields here to build your form
+                        </p>
+                        <p class="mt-1 text-xs text-slate-400">
+                          Click a field to edit its settings
+                        </p>
+                      </div>
+                    } @else {
+                      <app-form-canvas
+                        [dropListId]="rowCanvasListId(section.id, row.id)"
+                        [schema]="row.fields"
+                        [selectedFieldId]="selectedFieldId"
+                        [connectedDropLists]="connectedDropLists"
+                        [selectionMode]="selectionMode"
+                        [selectedFieldIds]="selectedFieldIds"
+                        [interactionsDisabled]="interactionsDisabled"
+                        [widthAwareLayout]="true"
+                        (dropped)="onRowDrop(section.id, row.id, $event)"
+                        (selectField)="selectField.emit($event)"
+                        (toggleFieldSelection)="toggleFieldSelection.emit($event)"
+                      ></app-form-canvas>
+                    }
+                  </div>
+
+                  @if (rowCanAddColumn(row) && !interactionsDisabled) {
                     <div
                       cdkDropList
-                      [id]="rowCanvasListId(section.id, row.id)"
+                      [id]="rowAddColumnListId(section.id, row.id)"
                       [cdkDropListData]="emptyDropListData"
                       [cdkDropListConnectedTo]="connectedDropLists"
-                      [cdkDropListDisabled]="interactionsDisabled"
-                      (cdkDropListDropped)="onEmptyRowDrop(section.id, row.id, $event)"
-                      class="setup-layout-empty-row flex min-h-[5.5rem] w-full flex-col items-center justify-center rounded-lg border border-dashed border-[#D1D5DB] bg-[#FAFAFA] px-4 py-8 text-center transition hover:border-[#FF9015] hover:bg-[#FFF5EB]"
-                      role="list"
-                      [attr.aria-label]="'Drop a field into ' + sectionDisplayName(section, sectionIndex)"
+                      (cdkDropListDropped)="onAddColumnDrop(section.id, row.id, $event)"
+                      class="flex min-h-[5.5rem] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#D1D5DB] bg-[#FAFAFA] px-3 py-4 text-center text-xs font-medium text-[#9CA3AF] transition hover:border-[#FF9015] hover:bg-[#FFF5EB] hover:text-[#FF9015]"
+                      [style.flex]="'1 1 auto'"
+                      [style.width]="rowAddColumnFlexBasis(row)"
+                      [style.max-width]="rowAddColumnFlexBasis(row)"
+                      [style.min-width]="'0'"
+                      role="button"
+                      tabindex="0"
+                      aria-label="Add column, or drop a field here"
                     >
-                      <p class="m-0 text-sm font-medium text-slate-600">
-                        Drag fields here to build your form
-                      </p>
-                      <p class="mt-1 text-xs text-slate-400">
-                        Click a field to edit its settings
-                      </p>
+                      <span aria-hidden="true">+</span>
+                      Add column, or drop a field here
                     </div>
-                  } @else {
-                    <app-form-canvas
-                      [dropListId]="rowCanvasListId(section.id, row.id)"
-                      [schema]="row.fields"
-                      [selectedFieldId]="selectedFieldId"
-                      [connectedDropLists]="connectedDropLists"
-                      [selectionMode]="selectionMode"
-                      [selectedFieldIds]="selectedFieldIds"
-                      [interactionsDisabled]="interactionsDisabled"
-                      [widthAwareLayout]="true"
-                      (dropped)="onRowDrop(section.id, row.id, $event)"
-                      (selectField)="selectField.emit($event)"
-                      (toggleFieldSelection)="toggleFieldSelection.emit($event)"
-                    ></app-form-canvas>
                   }
                 </div>
 
-                @if (rowCanAddColumn(row) && !interactionsDisabled) {
-                  <div
-                    cdkDropList
-                    [id]="rowAddColumnListId(section.id, row.id)"
-                    [cdkDropListData]="emptyDropListData"
-                    [cdkDropListConnectedTo]="connectedDropLists"
-                    (cdkDropListDropped)="onAddColumnDrop(section.id, row.id, $event)"
-                    class="flex min-h-[5.5rem] w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#D1D5DB] bg-[#FAFAFA] px-3 py-4 text-center text-xs font-medium text-[#9CA3AF] transition hover:border-[#FF9015] hover:bg-[#FFF5EB] hover:text-[#FF9015]"
-                    [style.flex]="'1 1 auto'"
-                    [style.width]="rowAddColumnFlexBasis(row)"
-                    [style.max-width]="rowAddColumnFlexBasis(row)"
-                    [style.min-width]="'0'"
-                    role="button"
-                    tabindex="0"
-                    aria-label="Add column, or drop a field here"
-                  >
-                    <span aria-hidden="true">+</span>
-                    Add column, or drop a field here
+                @if (!row.fields.length && !interactionsDisabled) {
+                  <div class="mt-2 flex justify-end">
+                    <button
+                      type="button"
+                      class="text-xs font-medium text-red-600 hover:text-red-700"
+                      (click)="removeEmptyRow(section.id, row.id)"
+                    >
+                      Remove empty row
+                    </button>
                   </div>
                 }
               </div>
-
-              @if (!row.fields.length && !interactionsDisabled) {
-                <div class="mt-2 flex justify-end">
-                  <button
-                    type="button"
-                    class="text-xs font-medium text-red-600 hover:text-red-700"
-                    (click)="removeEmptyRow(section.id, row.id)"
-                  >
-                    Remove empty row
-                  </button>
-                </div>
-              }
-            </div>
-          }
+            }
+          </div>
 
           @if (!interactionsDisabled) {
             <div

@@ -18,17 +18,22 @@ import {
   createFieldFromTemplate,
   supportsPlaceholderAutoGeneration,
 } from '../../../form-builder/utils/form-field.factory';
+import { SharedModule } from '../../../../shared/shared.module';
 import {
   addSetupSection,
   clampWidthForRemaining,
   createSetupRowId,
   defaultSetupNewFieldWidth,
+  duplicateSetupRow,
   duplicateSetupSection,
   formatSetupSectionMeta,
+  isSetupRowDragData,
   isSetupSectionDragData,
   removeSetupFieldFromOtherRows,
+  removeSetupRow,
   removeSetupSection,
   renameSetupSection,
+  reorderSetupRows,
   reorderSetupSections,
   setupRowAddColumnFlexBasis,
   setupRowCanAddColumn,
@@ -46,7 +51,7 @@ import { isSetupModuleBlockDragData } from '../../../pages/setup/shared/module-f
 @Component({
   selector: 'app-setup-form-layout-canvas',
   standalone: true,
-  imports: [CommonModule, DragDropModule, FormCanvasComponent],
+  imports: [CommonModule, DragDropModule, FormCanvasComponent, SharedModule],
   templateUrl: './setup-form-layout-canvas.component.html',
   styleUrl: './setup-form-layout-canvas.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +74,8 @@ export class SetupFormLayoutCanvasComponent {
 
   renamingSectionId: string | null = null;
   renameDraft = '';
+  showDeleteRowConfirm = false;
+  private pendingDeleteRow: { sectionId: string; rowId: string } | null = null;
   private readonly collapsedSectionIds = new Set<string>();
 
   constructor(private readonly cdr: ChangeDetectorRef) {}
@@ -82,12 +89,23 @@ export class SetupFormLayoutCanvasComponent {
   readonly sectionDropListEnterPredicate = (drag: CdkDrag) =>
     isSetupSectionDragData(drag.data);
 
+  /**
+   * Only Setup rows may enter a section's row-reorder list.
+   * Rejects field-palette / field-canvas / section drags.
+   */
+  readonly rowDropListEnterPredicate = (drag: CdkDrag) =>
+    isSetupRowDragData(drag.data);
+
   rowCanvasListId(sectionId: string, rowId: string): string {
     return `setupCanvas_${sectionId}_${rowId}`;
   }
 
   rowAddColumnListId(sectionId: string, rowId: string): string {
     return `setupAddCol_${sectionId}_${rowId}`;
+  }
+
+  sectionRowsListId(sectionId: string): string {
+    return `setupRows_${sectionId}`;
   }
 
   sectionNewRowListId(sectionId: string): string {
@@ -208,6 +226,75 @@ export class SetupFormLayoutCanvasComponent {
         this.cloneSections(),
         event.previousIndex,
         event.currentIndex,
+      ),
+    );
+  }
+
+  onRowsDrop(
+    sectionId: string,
+    event: CdkDragDrop<SetupFormRow[]>,
+  ): void {
+    if (event.previousContainer !== event.container) {
+      return;
+    }
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
+    this.emitSections(
+      reorderSetupRows(
+        this.cloneSections(),
+        sectionId,
+        event.previousIndex,
+        event.currentIndex,
+      ),
+    );
+  }
+
+  /**
+   * Locked fields (`isEditable === false`) cannot be duplicated/deleted.
+   * Hide row Duplicate/Delete when any field in the row is locked.
+   */
+  rowHasLockedField(row: SetupFormRow): boolean {
+    return row.fields.some((field) => field.isEditable === false);
+  }
+
+  duplicateRow(sectionId: string, rowId: string): void {
+    const target = this.findRow(this.sections, sectionId, rowId);
+    if (!target || this.rowHasLockedField(target.row)) {
+      return;
+    }
+    this.emitSections(
+      duplicateSetupRow(this.cloneSections(), sectionId, rowId),
+    );
+  }
+
+  requestDeleteRow(sectionId: string, rowId: string): void {
+    const target = this.findRow(this.sections, sectionId, rowId);
+    if (!target || this.rowHasLockedField(target.row)) {
+      return;
+    }
+    this.pendingDeleteRow = { sectionId, rowId };
+    this.showDeleteRowConfirm = true;
+    this.cdr.markForCheck();
+  }
+
+  closeDeleteRowConfirm(): void {
+    this.showDeleteRowConfirm = false;
+    this.pendingDeleteRow = null;
+    this.cdr.markForCheck();
+  }
+
+  confirmDeleteRow(): void {
+    const pending = this.pendingDeleteRow;
+    this.closeDeleteRowConfirm();
+    if (!pending) {
+      return;
+    }
+    this.emitSections(
+      removeSetupRow(
+        this.cloneSections(),
+        pending.sectionId,
+        pending.rowId,
       ),
     );
   }

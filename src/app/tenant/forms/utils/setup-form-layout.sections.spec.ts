@@ -2,14 +2,18 @@ import { FormField } from '../../form-builder/models/form-field.model';
 import {
   addSetupSection,
   buildDefaultSetupSections,
+  duplicateSetupRow,
   duplicateSetupSection,
   flattenSetupSections,
   formatSetupSectionMeta,
   hydrateSetupSections,
   insertFieldIntoSetupRow,
+  isSetupRowDragData,
   isSetupSectionDragData,
+  removeSetupRow,
   removeSetupSection,
   renameSetupSection,
+  reorderSetupRows,
   reorderSetupSections,
   serializeSetupSections,
   type SetupFormSection,
@@ -180,6 +184,107 @@ describe('Setup section management', () => {
       isSetupSectionDragData({ type: 'text', label: 'Text Field' }),
     ).toBe(false);
     expect(isSetupSectionDragData(null)).toBe(false);
+  });
+
+  it('duplicates a row with new row/field ids and inserts it after the source', () => {
+    const base = buildDefaultSetupSections([
+      field({
+        id: 'a',
+        type: 'text',
+        width: 6,
+        name: 'first',
+        label: 'First',
+        required: true,
+        placeholder: 'Enter first',
+      }),
+      field({ id: 'b', type: 'text', width: 6, name: 'last', label: 'Last' }),
+      field({ id: 'c', type: 'email', width: 12, name: 'email', label: 'Email' }),
+    ]);
+    // Two rows: [a,b] then [c]
+    expect(base[0].rows.length).toBe(2);
+
+    const sourceRow = base[0].rows[0];
+    const next = duplicateSetupRow(base, base[0].id, sourceRow.id);
+
+    expect(next[0].rows.length).toBe(3);
+    expect(next[0].rows[0].id).toBe(sourceRow.id);
+    expect(next[0].rows[1].id).not.toBe(sourceRow.id);
+    expect(next[0].rows[1].fields.length).toBe(2);
+    expect(next[0].rows[1].fields.map((item) => item.width)).toEqual([6, 6]);
+    expect(next[0].rows[1].fields[0].required).toBe(true);
+    expect(next[0].rows[1].fields[0].placeholder).toBe('Enter first');
+    expect(next[0].rows[1].fields[0].id).not.toBe('a');
+    expect(next[0].rows[1].fields[1].id).not.toBe('b');
+    expect(next[0].rows[1].fields[0].name).not.toBe('first');
+    expect(next[0].rows[2].fields.map((item) => item.id)).toEqual(['c']);
+
+    const allIds = flattenSetupSections(next).map((item) => item.id);
+    expect(new Set(allIds).size).toBe(allIds.length);
+    const allNames = flattenSetupSections(next).map((item) => item.name);
+    expect(new Set(allNames).size).toBe(allNames.length);
+  });
+
+  it('deletes a row and its fields without touching sibling rows', () => {
+    const base = buildDefaultSetupSections([
+      field({ id: 'a', type: 'text', width: 12 }),
+      field({ id: 'b', type: 'email', width: 12 }),
+      field({ id: 'c', type: 'number', width: 12 }),
+    ]);
+    const targetId = base[0].rows[1].id;
+    const next = removeSetupRow(base, base[0].id, targetId);
+
+    expect(next[0].rows.length).toBe(2);
+    expect(flattenSetupSections(next).map((item) => item.id)).toEqual([
+      'a',
+      'c',
+    ]);
+  });
+
+  it('leaves an empty row when the last row in a section is deleted', () => {
+    const base = buildDefaultSetupSections([
+      field({ id: 'a', type: 'text', width: 12 }),
+    ]);
+    const next = removeSetupRow(base, base[0].id, base[0].rows[0].id);
+
+    expect(next[0].rows.length).toBe(1);
+    expect(next[0].rows[0].fields.length).toBe(0);
+    expect(next[0].rows[0].id).not.toBe(base[0].rows[0].id);
+  });
+
+  it('reorders rows within a section only', () => {
+    const base = buildDefaultSetupSections([
+      field({ id: 'a', type: 'text', width: 12 }),
+      field({ id: 'b', type: 'email', width: 12 }),
+      field({ id: 'c', type: 'number', width: 12 }),
+    ]);
+    expect(base[0].rows.length).toBe(3);
+    const idsBefore = base[0].rows.map((row) => row.id);
+    const reordered = reorderSetupRows(base, base[0].id, 0, 2);
+
+    expect(reordered[0].rows.map((row) => row.id)).toEqual([
+      idsBefore[1],
+      idsBefore[2],
+      idsBefore[0],
+    ]);
+    expect(flattenSetupSections(reordered).map((item) => item.id)).toEqual([
+      'b',
+      'c',
+      'a',
+    ]);
+  });
+
+  it('accepts only row-shaped drag data for row reorder lists', () => {
+    const section = buildDefaultSetupSections([
+      field({ id: 'a', type: 'text', width: 4 }),
+    ])[0];
+    const row = section.rows[0];
+
+    expect(isSetupRowDragData(row)).toBe(true);
+    expect(isSetupRowDragData(section)).toBe(false);
+    expect(
+      isSetupRowDragData(field({ id: 'a', type: 'text', width: 4 })),
+    ).toBe(false);
+    expect(isSetupRowDragData(null)).toBe(false);
   });
 
   it('inserts fields into the targeted section, not always the first', () => {

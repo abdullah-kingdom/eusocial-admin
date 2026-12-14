@@ -1,5 +1,11 @@
 import { FormField } from '../../form-builder/models/form-field.model';
-import { generateFieldId } from '../../form-builder/utils/form-field.factory';
+import {
+  cloneOptionSource,
+  createFieldFromTemplate,
+  generateFieldId,
+} from '../../form-builder/utils/form-field.factory';
+import { createOptionId } from '../../form-builder/utils/field-options.utils';
+import { buildUniqueFieldName } from '../../form-builder/utils/form-field-operations';
 import {
   largestFittingBuilderWidth,
   normalizeBuilderWidthUnits,
@@ -378,6 +384,152 @@ export function reorderSetupSections(
   const [moved] = next.splice(fromIndex, 1);
   next.splice(toIndex, 0, moved);
   return next;
+}
+
+/**
+ * Deep-clone a field for row/section duplication: new field id, unique name,
+ * fresh option ids, preserved settings/config.
+ */
+export function cloneSetupFieldForDuplicate(
+  field: FormField,
+  existingFields: FormField[],
+): FormField {
+  const baseName = `${field.name || field.type || 'field'}_copy`;
+  const uniqueName = buildUniqueFieldName(baseName, existingFields);
+
+  // sanitizeField derives `name` from label; set the unique name after.
+  const clone = createFieldFromTemplate({
+    ...field,
+    id: generateFieldId(),
+    options: (field.options || []).map((option) =>
+      typeof option === 'string' || typeof option === 'number'
+        ? option
+        : { ...option, id: createOptionId() },
+    ),
+    optionSource: cloneOptionSource(field.optionSource),
+    condition: field.condition
+      ? (JSON.parse(JSON.stringify(field.condition)) as FormField['condition'])
+      : field.condition,
+    validations: field.validations ? { ...field.validations } : {},
+    referenceImages: (field.referenceImages || []).map((image) => ({ ...image })),
+    defaultValueSource: field.defaultValueSource
+      ? JSON.parse(JSON.stringify(field.defaultValueSource))
+      : null,
+    repeaterConfig: field.repeaterConfig
+      ? JSON.parse(JSON.stringify(field.repeaterConfig))
+      : field.repeaterConfig,
+  });
+  clone.name = uniqueName;
+  return clone;
+}
+
+/**
+ * Remove a row (and its fields) from a section. Leaves at least one empty row
+ * in the section so drops remain possible.
+ */
+export function removeSetupRow(
+  sections: SetupFormSection[],
+  sectionId: string,
+  rowId: string,
+): SetupFormSection[] {
+  const next = sections.map((section) => {
+    if (section.id !== sectionId) {
+      return section;
+    }
+    return {
+      ...section,
+      rows: section.rows.filter((row) => row.id !== rowId),
+    };
+  });
+
+  return ensureSetupSectionsHaveRows(next);
+}
+
+/**
+ * Duplicate a row within its section. Inserts the copy immediately after the
+ * source row. Fields keep their configuration with new unique ids/names.
+ */
+export function duplicateSetupRow(
+  sections: SetupFormSection[],
+  sectionId: string,
+  rowId: string,
+): SetupFormSection[] {
+  const sectionIndex = sections.findIndex((section) => section.id === sectionId);
+  if (sectionIndex < 0) {
+    return sections;
+  }
+
+  const section = sections[sectionIndex];
+  const rowIndex = section.rows.findIndex((row) => row.id === rowId);
+  if (rowIndex < 0) {
+    return sections;
+  }
+
+  const sourceRow = section.rows[rowIndex];
+  const accumulatedFields = [...flattenSetupSections(sections)];
+  const duplicated: SetupFormRow = {
+    id: createSetupRowId(),
+    fields: sourceRow.fields.map((field) => {
+      const clone = cloneSetupFieldForDuplicate(field, accumulatedFields);
+      accumulatedFields.push(clone);
+      return clone;
+    }),
+  };
+
+  const next = sections.map((item, index) => {
+    if (index !== sectionIndex) {
+      return item;
+    }
+    const rows = [...item.rows];
+    rows.splice(rowIndex + 1, 0, duplicated);
+    return { ...item, rows };
+  });
+
+  return ensureSetupSectionsHaveRows(next);
+}
+
+/** Reorder rows inside a single section (same pattern as reorderSetupSections). */
+export function reorderSetupRows(
+  sections: SetupFormSection[],
+  sectionId: string,
+  fromIndex: number,
+  toIndex: number,
+): SetupFormSection[] {
+  return sections.map((section) => {
+    if (section.id !== sectionId) {
+      return section;
+    }
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= section.rows.length ||
+      toIndex >= section.rows.length
+    ) {
+      return section;
+    }
+    const rows = [...section.rows];
+    const [moved] = rows.splice(fromIndex, 1);
+    rows.splice(toIndex, 0, moved);
+    return { ...section, rows };
+  });
+}
+
+/**
+ * True when drag data is a Setup row (not a section or palette/canvas field).
+ * Rows have `fields` and never `rows` / `type`.
+ */
+export function isSetupRowDragData(data: unknown): boolean {
+  if (!data || typeof data !== 'object') {
+    return false;
+  }
+  const candidate = data as Record<string, unknown>;
+  return (
+    typeof candidate['id'] === 'string' &&
+    Array.isArray(candidate['fields']) &&
+    !Array.isArray(candidate['rows']) &&
+    candidate['type'] == null
+  );
 }
 
 export function formatSetupSectionMeta(

@@ -37,6 +37,9 @@ describe('SetupJobPositionComponent', () => {
           : of({});
       },
     };
+    const departmentService = {
+      getDepartments: () => of({ data: [] }),
+    };
     const router = { navigate: jasmine.createSpy('navigate') };
     const route = { snapshot: { paramMap: { get: () => routeId } } };
     const toastr = {
@@ -45,6 +48,7 @@ describe('SetupJobPositionComponent', () => {
     };
     const component = new SetupJobPositionComponent(
       service as never,
+      departmentService as never,
       router as never,
       route as never,
       toastr as never,
