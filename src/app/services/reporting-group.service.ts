@@ -102,7 +102,7 @@ export class ReportingGroupService {
   }
 
   /**
-   * Append a newly created group to the in-memory listing without reloading.
+   * Insert a newly created group at the top of the in-memory listing without reloading.
    * Returns false when the create response cannot be normalized (caller may reload).
    */
   tryAppendCreatedGroup(response: unknown, fallbackName: string): boolean {
@@ -117,13 +117,40 @@ export class ReportingGroupService {
     });
 
     this.groupsSignal.update((current) => {
-      if (current.some((item) => item.id === group.id)) {
-        return current.map((item) => (item.id === group.id ? group : item));
-      }
-      return [...current, group];
+      const without = current.filter((item) => item.id !== group.id);
+      return [group, ...without];
     });
 
     return true;
+  }
+
+  /**
+   * Move a group matching id or name to the top of the current listing.
+   * Used after a server reload so API sort order does not leave a new group at the bottom.
+   */
+  promoteGroupToTop(idOrName: string): boolean {
+    const needle = idOrName.trim().toLowerCase();
+    if (!needle) {
+      return false;
+    }
+
+    let moved = false;
+    this.groupsSignal.update((current) => {
+      const index = current.findIndex(
+        (item) =>
+          item.id.toLowerCase() === needle ||
+          item.name.trim().toLowerCase() === needle,
+      );
+      if (index <= 0) {
+        moved = index === 0;
+        return current;
+      }
+      const group = current[index];
+      moved = true;
+      return [group, ...current.slice(0, index), ...current.slice(index + 1)];
+    });
+
+    return moved;
   }
 
   updateGroup(id: string, name: string): Observable<unknown> {

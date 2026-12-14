@@ -87,6 +87,7 @@
                     @case ('number') {
                       <input
                         class="dynamic-control"
+                        [class.dynamic-control--no-spin]="isPhoneNumberField(field)"
                         type="number"
                         [id]="field.id + '__' + item.id"
                         [formControlName]="item.id"
@@ -296,10 +297,11 @@
             @case ('number') {
               <input
                 class="dynamic-control"
+                [class.dynamic-control--no-spin]="isPhoneNumberField(field)"
                 type="number"
                 [id]="field.id"
                 [formControlName]="field.name"
-                [placeholder]="field.placeholder ?? ''"
+                [placeholder]=" isPhoneNumberField(field) ? '+1 (000) 000-0000' : field.placeholder ?? ''"
                 [attr.step]="getNumberStep(field)"
                 (input)="onNumberInput($event, field)"
               />

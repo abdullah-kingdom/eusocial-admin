@@ -181,12 +181,19 @@ export class SetupUserComponent {
     if (!id) {
       return null;
     }
+    const fields = this.formFields();
+    const record = this.loadedRecord();
     return buildSetupEntityHeaderIdentity({
       entityKind: 'user',
       entityId: id,
-      fields: this.formFields(),
-      record: this.loadedRecord(),
-      formValues: this.latestFormValue(),
+      fields,
+      record,
+      // Resolve Role / Job Position select IDs to labels for the edit subtitle.
+      formValues: this.resolveHeaderMetaFormValues(
+        fields,
+        this.latestFormValue(),
+        record,
+      ),
     });
   });
   readonly pageTitle = computed(() => {
@@ -1055,6 +1062,178 @@ export class SetupUserComponent {
     }
     this.dynamicForm()?.patchValue(patch);
     this.latestFormValue.update((current) => ({ ...current, ...patch }));
+  }
+
+  /**
+   * Header subtitle meta (Role, Job Position, etc.) stores select IDs in the
+   * form model. Prefer option labels / nested record names so the subtitle
+   * shows "Admin · Line cook" instead of "2 · 6".
+   */
+  private resolveHeaderMetaFormValues(
+    fields: DynamicField[],
+    formValues: DynamicFormValue,
+    record: Record<string, unknown> | null,
+  ): DynamicFormValue {
+    const enriched: DynamicFormValue = { ...formValues };
+    const metaKeyRe =
+      /(job[_\s-]?position|job[_\s-]?title|role|position|department|team|group)/i;
+
+    for (const field of fields) {
+      const keys = [field.id, field.name, field.label]
+        .map((value) => String(value ?? '').trim())
+        .filter(Boolean);
+      if (!metaKeyRe.test(keys.join(' '))) {
+        continue;
+      }
+
+      const raw =
+        formValues[field.name] ??
+        formValues[field.id] ??
+        record?.[field.name] ??
+        record?.[field.id];
+
+      const label =
+        this.resolveSelectDisplayLabel(field, raw) ||
+        (raw != null && raw !== ''
+          ? this.resolveRelatedRecordLabel(record, field, raw)
+          : '');
+
+      if (!label) {
+        continue;
+      }
+
+      enriched[field.name] = label;
+      if (field.id && field.id !== field.name) {
+        enriched[field.id] = label;
+      }
+    }
+
+    return enriched;
+  }
+
+  private resolveSelectDisplayLabel(
+    field: DynamicField,
+    value: unknown,
+  ): string {
+    if (value == null || value === '') {
+      return '';
+    }
+
+    if (typeof value === 'object' && !Array.isArray(value)) {
+      const record = value as Record<string, unknown>;
+      const nested = record['name'] ?? record['label'] ?? record['title'];
+      if (nested != null && nested !== '') {
+        return String(nested).trim();
+      }
+    }
+
+    const rawIds = Array.isArray(value) ? value : [value];
+    const labels: string[] = [];
+
+    for (const rawId of rawIds) {
+      if (rawId == null || rawId === '') {
+        continue;
+      }
+
+      if (typeof rawId === 'object') {
+        const record = rawId as Record<string, unknown>;
+        const nested = record['name'] ?? record['label'] ?? record['title'];
+        if (nested != null && nested !== '') {
+          labels.push(String(nested).trim());
+          continue;
+        }
+      }
+
+      const idText = String(rawId);
+      const options = field.options ?? [];
+      for (const option of options) {
+        if (option == null || typeof option !== 'object') {
+          continue;
+        }
+        const opt = option as { id?: unknown; value?: unknown; label?: unknown };
+        const optionId = opt.value ?? opt.id;
+        if (optionId == null || String(optionId) !== idText) {
+          continue;
+        }
+        const label = String(opt.label ?? '').trim();
+        if (label) {
+          labels.push(label);
+          break;
+        }
+      }
+    }
+
+    return labels.join(', ');
+  }
+
+  private resolveRelatedRecordLabel(
+    record: Record<string, unknown> | null,
+    field: DynamicField,
+    rawValue: unknown,
+  ): string {
+    if (!record) {
+      return '';
+    }
+
+    const directCandidates = [record[field.name], record[field.id]];
+    const relatedCandidates = [
+      record['role'],
+      record['Role'],
+      record['job_position'],
+      record['jobPosition'],
+      record['job_title'],
+      record['jobTitle'],
+      record['position'],
+      record['Position'],
+    ];
+
+    const targetIds = new Set(
+      (Array.isArray(rawValue) ? rawValue : [rawValue])
+        .map((item) => {
+          if (item != null && typeof item === 'object') {
+            return String((item as { id?: unknown }).id ?? '');
+          }
+          return item == null || item === '' ? '' : String(item);
+        })
+        .filter(Boolean),
+    );
+
+    for (const candidate of directCandidates) {
+      const name = this.readRelatedName(candidate);
+      if (name) {
+        return name;
+      }
+    }
+
+    // Generic relation keys must match the select value ID.
+    if (!targetIds.size) {
+      return '';
+    }
+
+    for (const candidate of relatedCandidates) {
+      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) {
+        continue;
+      }
+      const related = candidate as Record<string, unknown>;
+      if (related['id'] == null || !targetIds.has(String(related['id']))) {
+        continue;
+      }
+      const name = this.readRelatedName(related);
+      if (name) {
+        return name;
+      }
+    }
+
+    return '';
+  }
+
+  private readRelatedName(value: unknown): string {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      return '';
+    }
+    const record = value as Record<string, unknown>;
+    const name = record['name'] ?? record['label'] ?? record['title'];
+    return name != null ? String(name).trim() : '';
   }
 
 }

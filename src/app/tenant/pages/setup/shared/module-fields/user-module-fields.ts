@@ -16,7 +16,18 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
         ],
       },
       { key: 'email', label: 'Email address', icon: 'mail', fields: [{ type: 'email', label: 'Email address' }] },
-      { key: 'phone_number', label: 'Phone number', icon: 'phone', fields: [{ type: 'number', label: 'Phone number' }] },
+      {
+        key: 'phone_number',
+        label: 'Phone number',
+        icon: 'phone',
+        fields: [
+          {
+            type: 'number',
+            label: 'Phone number',
+            config: { fieldKey: 'phone_number' },
+          },
+        ],
+      },
       {
         key: 'address',
         label: 'Address',

@@ -79,6 +79,7 @@ import {
 import {
   allowsDecimalPoint,
   getNumberFieldStep,
+  isPhoneNumberField,
   sanitizeNumberFieldInput,
 } from './number-field.utils';
 import { getFieldCharacterLimit } from './character-limit.utils';
@@ -904,6 +905,10 @@ export class DynamicFormComponent implements OnDestroy {
 
   getNumberStep(field: DynamicField): string {
     return getNumberFieldStep(field);
+  }
+
+  isPhoneNumberField(field: DynamicField): boolean {
+    return isPhoneNumberField(field);
   }
 
   getMaxRating(field: DynamicField): number {

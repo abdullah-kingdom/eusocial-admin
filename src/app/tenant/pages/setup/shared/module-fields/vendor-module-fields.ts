@@ -9,7 +9,18 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     heading: 'Basic info',
     entries: [
       { key: 'vendor_name', label: 'Vendor name', icon: 'id-card', fields: [{ type: 'text', label: 'Vendor name' }] },
-      { key: 'phone', label: 'Phone', icon: 'phone', fields: [{ type: 'number', label: 'Phone' }] },
+      {
+        key: 'phone',
+        label: 'Phone',
+        icon: 'phone',
+        fields: [
+          {
+            type: 'number',
+            label: 'Phone',
+            config: { fieldKey: 'phone' },
+          },
+        ],
+      },
       { key: 'email', label: 'Email', icon: 'mail', fields: [{ type: 'email', label: 'Email' }] },
       {
         key: 'address',
@@ -75,7 +86,29 @@ export const VENDOR_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
     heading: 'Contacts',
     entries: [
       { key: 'contact_name', label: 'Contact name', icon: 'user', fields: [{ type: 'text', label: 'Contact name' }] },
-      { key: 'department', label: 'Department', icon: 'users', fields: [{ type: 'text', label: 'Department' }] },
+      {
+        key: 'department',
+        label: 'Department',
+        icon: 'users',
+        fields: [
+          {
+            type: 'select',
+            label: 'Department',
+            config: {
+              optionSource: {
+                type: 'dynamic',
+                endpoint: 'departments',
+                response: {
+                  labelKey: 'name',
+                  valueKey: 'id',
+                  dataPath: 'data',
+                },
+              },
+              options: [],
+            },
+          },
+        ],
+      },
     ],
   },
   {
