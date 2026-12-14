@@ -66,3 +66,41 @@ export function getNumberFieldStep(
 ): string {
   return allowsDecimalPoint(field) ? 'any' : '1';
 }
+
+/**
+ * User / Vendor Phone Number module fields use type `number` but should not
+ * show browser spinner arrows. Match by stable keys and the default labels.
+ */
+export function isPhoneNumberField(
+  field: {
+    name?: string;
+    label?: string;
+    fieldKey?: string;
+    systemMappingKey?: string;
+  } | null | undefined,
+): boolean {
+  if (!field) {
+    return false;
+  }
+
+  const tokens = [
+    field.fieldKey,
+    field.systemMappingKey,
+    field.name,
+    field.label,
+  ]
+    .map((value) =>
+      String(value ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/[\s-]+/g, '_'),
+    )
+    .filter(Boolean);
+
+  return tokens.some(
+    (token) =>
+      token === 'phone' ||
+      token === 'phone_number' ||
+      token === 'phonenumber',
+  );
+}

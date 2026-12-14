@@ -37,6 +37,7 @@ import {
   normalizeMeasurementUnitCode,
   normalizeMeasurementUnitMode,
 } from '../../../../shared/dynamic-form/measurement-units';
+import { isPhoneNumberField } from '../../../../shared/dynamic-form/number-field.utils';
 import { ImageFile } from '../../models/image-file.model';
 import { resolveImageDisplayUrl } from '../../utils/image-field.utils';
 
@@ -77,7 +78,13 @@ export class FormFieldPreviewComponent implements OnChanges {
     'w-full min-w-0 truncate rounded-lg border-0 bg-[#F3F4F6] px-3 py-2.5 text-sm text-[#161616] placeholder:text-[#9CA3AF] focus:outline-none disabled:cursor-default disabled:text-[#6B7280]';
 
   get controlClass(): string {
-    return this.formTemplateBuildUi ? this.ftControlClass : this.defaultControlClass;
+    const base = this.formTemplateBuildUi
+      ? this.ftControlClass
+      : this.defaultControlClass;
+    if (this.fieldType === 'number' && isPhoneNumberField(this.field)) {
+      return `${base} hide-number-spinners`;
+    }
+    return base;
   }
 
   get labelClass(): string {
