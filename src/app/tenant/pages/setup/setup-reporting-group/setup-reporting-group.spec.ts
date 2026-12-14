@@ -57,16 +57,35 @@ describe('SetupReportingGroup listing actions', () => {
       tryAppendCreatedGroup: jasmine
         .createSpy('tryAppendCreatedGroup')
         .and.callFake((response: { id?: number; name?: string }, fallbackName: string) => {
+          const group = {
+            id: String(response?.id ?? '3'),
+            name: response?.name || fallbackName,
+            categories: [] as ReportingGroup['categories'],
+            createdAt: '',
+            updatedAt: '',
+          };
           groups.update((current) => [
-            ...current,
-            {
-              id: String(response?.id ?? '3'),
-              name: response?.name || fallbackName,
-              categories: [],
-              createdAt: '',
-              updatedAt: '',
-            },
+            group,
+            ...current.filter((item) => item.id !== group.id),
           ]);
+          return true;
+        }),
+      promoteGroupToTop: jasmine
+        .createSpy('promoteGroupToTop')
+        .and.callFake((idOrName: string) => {
+          const needle = idOrName.trim().toLowerCase();
+          groups.update((current) => {
+            const index = current.findIndex(
+              (item) =>
+                item.id.toLowerCase() === needle ||
+                item.name.trim().toLowerCase() === needle,
+            );
+            if (index <= 0) {
+              return current;
+            }
+            const group = current[index];
+            return [group, ...current.slice(0, index), ...current.slice(index + 1)];
+          });
           return true;
         }),
       updateGroup: jasmine.createSpy('updateGroup').and.returnValue(of({})),
@@ -149,7 +168,7 @@ describe('SetupReportingGroup listing actions', () => {
     expect(service.tryAppendCreatedGroup).toHaveBeenCalled();
     expect(service.loadGroups).not.toHaveBeenCalled();
     expect(toastr.success).toHaveBeenCalledWith('Reporting group created');
-    expect(groups().map((group) => group.name)).toContain('Seafood');
+    expect(groups().map((group) => group.name)[0]).toBe('Seafood');
   });
 
   it('edits a group through the existing update call', () => {

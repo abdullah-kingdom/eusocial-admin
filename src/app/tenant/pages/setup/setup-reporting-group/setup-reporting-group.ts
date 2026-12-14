@@ -448,15 +448,18 @@ export class SetupReportingGroup implements OnInit {
           );
           this.closeModal();
 
-          // Create Group: append the new row locally — avoid a full listing reload/flash.
+          // Create Group: insert the new row at the top — avoid a full listing reload/flash.
           if (mode === 'create-group') {
             const appended = this.reportingGroupService.tryAppendCreatedGroup(
               response,
               name,
             );
             if (!appended) {
-              this.loadReportingGroups(this.page());
+              this.loadReportingGroups(1, name);
               return;
+            }
+            if (this.page() !== 1) {
+              this.page.set(1);
             }
             this.total.update((count) => count + 1);
             this.lastPage.set(
@@ -669,7 +672,11 @@ export class SetupReportingGroup implements OnInit {
     return String(item.id);
   }
 
-  private loadReportingGroups(page = this.page()): void {
+  /**
+   * @param promoteName When set (e.g. after create), move that group to the top
+   * after load so API sort order does not leave it at the bottom.
+   */
+  private loadReportingGroups(page = this.page(), promoteName?: string): void {
     this.loading.set(true);
     this.reportingGroupService
       .loadGroups(page, this.pageSize(), this.groupSearch())
@@ -680,6 +687,9 @@ export class SetupReportingGroup implements OnInit {
           this.total.set(result.meta.total);
           this.page.set(result.meta.page);
           this.lastPage.set(result.meta.lastPage);
+          if (promoteName) {
+            this.reportingGroupService.promoteGroupToTop(promoteName);
+          }
         },
         error: () => {
           this.loading.set(false);
