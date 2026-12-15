@@ -33,6 +33,7 @@ import {
   LocationCacheService,
   LocationKind,
 } from '../../services/location-cache.service';
+import { TenantJobPositionService } from '../../services/tenant-job-position.service';
 import {
   ConditionalFieldEffects,
   buildValuesByFieldId,
@@ -197,6 +198,7 @@ export class DynamicFormComponent implements OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly overlayService = inject(DropdownOverlayService);
   private readonly locationCache = inject(LocationCacheService);
+  private readonly jobPositionService = inject(TenantJobPositionService);
   private readonly formImageUploadService = inject(FormImageUploadService);
   private readonly dynamicModuleOptions = inject(DynamicModuleOptionsService);
   private readonly formStorage = inject(FormStorageService);
@@ -211,6 +213,11 @@ export class DynamicFormComponent implements OnDestroy {
    * is selected; they are not preloaded.
    */
   readonly enableLocationDependencies = input(false);
+  /**
+   * Setup User only: when both Department and Job Position/Position selects
+   * exist, Job Position options are filtered by the selected Department.
+   */
+  readonly enableDepartmentJobPositionDependencies = input(false);
   /** When true, only the field matching `activeFieldId` is rendered (Typeform mode). */
   readonly typeformMode = input(false);
   readonly activeFieldId = input<string | null>(null);
@@ -317,6 +324,12 @@ export class DynamicFormComponent implements OnDestroy {
 
   /** Resolved Country/State/City fields for the current schema. */
   private locationFields: Partial<Record<LocationKind, DynamicField>> = {};
+
+  /** Setup User: Department → Job Position dependency fields (when both exist). */
+  private departmentField: DynamicField | null = null;
+  private jobPositionField: DynamicField | null = null;
+  private jobPositionLoadToken = 0;
+  readonly jobPositionOptionsLoading = signal(false);
 
   readonly filteredSelectOptions = computed(() => {
     const queries = this.selectSearchQueries();
@@ -451,6 +464,7 @@ export class DynamicFormComponent implements OnDestroy {
     this.form.patchValue(normalized);
     this.syncAllRepeaterControls();
     this.refreshLocationOptionsFromValues();
+    this.refreshDepartmentJobPositionOptionsFromValues();
     this.refreshConditionalEffects();
     this.syncAllRepeaterControls();
     this.emitNormalizedValue();
@@ -508,7 +522,29 @@ export class DynamicFormComponent implements OnDestroy {
   }
 
   isFieldDisabled(field: DynamicField): boolean {
-    return this.conditionalEffects()[field.id]?.disabled === true;
+    if (this.conditionalEffects()[field.id]?.disabled === true) {
+      return true;
+    }
+    // Job Position stays disabled until a Department is selected (User form).
+    if (
+      this.enableDepartmentJobPositionDependencies() &&
+      this.departmentField &&
+      this.jobPositionField &&
+      field.id === this.jobPositionField.id &&
+      this.isEmptyValue(this.controlValue(this.departmentField))
+    ) {
+      return true;
+    }
+    return false;
+  }
+
+  isJobPositionOptionsLoading(field: DynamicField): boolean {
+    return (
+      this.enableDepartmentJobPositionDependencies() &&
+      !!this.jobPositionField &&
+      field.id === this.jobPositionField.id &&
+      this.jobPositionOptionsLoading()
+    );
   }
 
   getConditionalEffects(): Record<string, ConditionalFieldEffects> {
@@ -569,6 +605,7 @@ export class DynamicFormComponent implements OnDestroy {
 
     if (field.type === 'select') {
       this.handleLocationSelection(field);
+      this.handleDepartmentJobPositionSelection(field);
     }
 
     this.refreshConditionalEffects();
@@ -1660,10 +1697,23 @@ export class DynamicFormComponent implements OnDestroy {
   }
 
   getSelectDisplayLabel(field: DynamicField): string {
+    if (this.isJobPositionOptionsLoading(field)) {
+      return 'Loading...';
+    }
+
     const control = this.form?.get(field.name);
     const selectedValue = control?.value;
 
     if (selectedValue === undefined || selectedValue === null || selectedValue === '') {
+      if (
+        this.enableDepartmentJobPositionDependencies() &&
+        this.departmentField &&
+        this.jobPositionField &&
+        field.id === this.jobPositionField.id &&
+        this.isEmptyValue(this.controlValue(this.departmentField))
+      ) {
+        return 'Select a department first';
+      }
       return `Select ${field.label}`;
     }
 
@@ -1745,6 +1795,7 @@ export class DynamicFormComponent implements OnDestroy {
     control.markAsTouched();
     this.overlayService.close();
     this.handleLocationSelection(field);
+    this.handleDepartmentJobPositionSelection(field);
     this.emitNormalizedValue();
     this.cdr.markForCheck();
   }
@@ -1773,6 +1824,7 @@ export class DynamicFormComponent implements OnDestroy {
     control.markAsDirty();
     control.markAsTouched();
     this.handleLocationSelection(field);
+    this.handleDepartmentJobPositionSelection(field);
     this.emitNormalizedValue();
     this.cdr.markForCheck();
   }
@@ -1794,6 +1846,7 @@ export class DynamicFormComponent implements OnDestroy {
     control.markAsDirty();
     control.markAsTouched();
     this.handleLocationSelection(field);
+    this.handleDepartmentJobPositionSelection(field);
     this.emitNormalizedValue();
     this.cdr.markForCheck();
   }
@@ -1811,6 +1864,7 @@ export class DynamicFormComponent implements OnDestroy {
     control.markAsTouched();
 
     this.handleLocationSelection(field);
+    this.handleDepartmentJobPositionSelection(field);
     this.emitNormalizedValue();
     this.cdr.markForCheck();
   }
@@ -1948,6 +2002,7 @@ export class DynamicFormComponent implements OnDestroy {
       this.rebuildAnswerProtectedFieldIds(preservedValues, sorted);
       this.subscribeToFormChanges();
       this.setupLocationDependencies(sorted);
+      this.setupDepartmentJobPositionDependencies(sorted);
       this.prefetchRelatedRecordsForSetValue(sorted);
       // Dynamic defaults first; Conditional Logic Set Value runs after and wins
       // when an active setValue rule targets the same field.
@@ -2704,6 +2759,289 @@ export class DynamicFormComponent implements OnDestroy {
     }
 
     return result;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Department → Job Position (Setup User Create/Edit only).
+  // Activates only when both fields exist in the schema.
+  // ---------------------------------------------------------------------------
+
+  private setupDepartmentJobPositionDependencies(fields: DynamicField[]): void {
+    this.departmentField = null;
+    this.jobPositionField = null;
+    this.jobPositionLoadToken += 1;
+    this.jobPositionOptionsLoading.set(false);
+
+    if (!this.enableDepartmentJobPositionDependencies()) {
+      return;
+    }
+
+    for (const field of fields) {
+      if (field.type !== 'select') {
+        continue;
+      }
+      if (!this.departmentField && this.isDepartmentSelectField(field)) {
+        this.departmentField = field;
+      }
+      if (!this.jobPositionField && this.isJobPositionSelectField(field)) {
+        this.jobPositionField = field;
+      }
+    }
+
+    // Only wire the dependency when both fields are present.
+    if (!this.departmentField || !this.jobPositionField) {
+      this.departmentField = null;
+      this.jobPositionField = null;
+      return;
+    }
+
+    this.refreshDepartmentJobPositionOptionsFromValues();
+  }
+
+  /**
+   * Edit/create hydrate: load Job Positions for the current Department without
+   * clearing a still-valid Job Position selection.
+   */
+  private refreshDepartmentJobPositionOptionsFromValues(): void {
+    if (
+      !this.enableDepartmentJobPositionDependencies() ||
+      !this.form ||
+      !this.departmentField ||
+      !this.jobPositionField
+    ) {
+      return;
+    }
+
+    this.loadJobPositionsForDepartment(this.controlValue(this.departmentField), {
+      clearInvalidSelection: true,
+      clearOnEmptyDepartment: false,
+    });
+  }
+
+  private handleDepartmentJobPositionSelection(field: DynamicField): void {
+    if (
+      !this.enableDepartmentJobPositionDependencies() ||
+      !this.departmentField ||
+      !this.jobPositionField
+    ) {
+      return;
+    }
+
+    if (field.id !== this.departmentField.id) {
+      return;
+    }
+
+    const departmentValue = this.controlValue(this.departmentField);
+    this.loadJobPositionsForDepartment(departmentValue, {
+      clearInvalidSelection: true,
+      clearOnEmptyDepartment: true,
+    });
+  }
+
+  private loadJobPositionsForDepartment(
+    departmentValue: unknown,
+    options: {
+      clearInvalidSelection: boolean;
+      clearOnEmptyDepartment: boolean;
+    },
+  ): void {
+    const jobField = this.jobPositionField;
+    if (!jobField) {
+      return;
+    }
+
+    if (this.isEmptyValue(departmentValue)) {
+      this.jobPositionLoadToken += 1;
+      this.jobPositionOptionsLoading.set(false);
+      this.setOverride(jobField, []);
+      if (options.clearOnEmptyDepartment || options.clearInvalidSelection) {
+        this.clearControlValue(jobField);
+      }
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const departmentId = this.resolveDepartmentId(departmentValue);
+    const token = ++this.jobPositionLoadToken;
+    this.jobPositionOptionsLoading.set(true);
+    this.cdr.markForCheck();
+
+    // Prefer departmentId filter via search; fall back to list + client filter.
+    this.jobPositionService
+      .searchJobPositions({ departmentId: String(departmentId) }, 500)
+      .pipe(
+        take(1),
+        catchError(() => of(null)),
+      )
+      .subscribe((searchResponse) => {
+        if (token !== this.jobPositionLoadToken) {
+          return;
+        }
+
+        const applyRecords = (response: unknown, fromSearch: boolean): void => {
+          if (token !== this.jobPositionLoadToken) {
+            return;
+          }
+          const extracted = this.extractJobPositionRecords(response);
+          const records = extracted.filter((record) => {
+            if (this.jobPositionBelongsToDepartment(record, departmentId)) {
+              return true;
+            }
+            // Search may omit department fields when the API already scoped results.
+            return fromSearch && !this.jobPositionHasDepartmentRef(record);
+          });
+          const nextOptions = this.mapRecordsToOptions(jobField, records);
+          this.setOverride(jobField, nextOptions);
+          this.jobPositionOptionsLoading.set(false);
+
+          if (options.clearInvalidSelection) {
+            this.clearJobPositionIfNotInOptions(jobField, nextOptions);
+          }
+
+          this.emitNormalizedValue();
+          this.cdr.markForCheck();
+        };
+
+        if (searchResponse != null) {
+          applyRecords(searchResponse, true);
+          return;
+        }
+
+        this.jobPositionService
+          .getJobPositions(1, 500)
+          .pipe(
+            take(1),
+            catchError(() => of({ data: [] })),
+          )
+          .subscribe((listResponse) => applyRecords(listResponse, false));
+      });
+  }
+
+  private clearJobPositionIfNotInOptions(
+    field: DynamicField,
+    options: DynamicFieldOption[],
+  ): void {
+    const control = this.form?.get(field.name);
+    if (!control || this.isEmptyValue(control.value)) {
+      return;
+    }
+
+    const current = control.value;
+    const items = Array.isArray(current) ? current : [current];
+    const allowed = new Set(options.map((option) => String(option.value)));
+    const stillValid = items.every((item) => {
+      const raw =
+        item && typeof item === 'object' && 'id' in (item as object)
+          ? (item as { id: unknown }).id
+          : item;
+      return allowed.has(String(raw));
+    });
+
+    if (!stillValid) {
+      this.clearControlValue(field);
+    }
+  }
+
+  private extractJobPositionRecords(response: unknown): Record<string, unknown>[] {
+    if (Array.isArray(response)) {
+      return response as Record<string, unknown>[];
+    }
+    if (!response || typeof response !== 'object') {
+      return [];
+    }
+    const record = response as Record<string, unknown>;
+    for (const key of ['data', 'jobPositions', 'results', 'items']) {
+      const nested = record[key];
+      if (Array.isArray(nested)) {
+        return nested as Record<string, unknown>[];
+      }
+    }
+    return [];
+  }
+
+  private resolveDepartmentId(value: unknown): string | number {
+    if (value && typeof value === 'object' && 'id' in (value as object)) {
+      return (value as { id: string | number }).id;
+    }
+    return value as string | number;
+  }
+
+  private jobPositionBelongsToDepartment(
+    record: Record<string, unknown>,
+    departmentId: string | number,
+  ): boolean {
+    const needle = String(departmentId);
+    const candidates = [
+      record['departmentId'],
+      record['department_id'],
+      (record['department'] as { id?: unknown } | undefined)?.id,
+    ];
+    return candidates.some(
+      (candidate) => candidate != null && String(candidate) === needle,
+    );
+  }
+
+  private jobPositionHasDepartmentRef(record: Record<string, unknown>): boolean {
+    return (
+      record['departmentId'] != null ||
+      record['department_id'] != null ||
+      (record['department'] != null &&
+        typeof record['department'] === 'object' &&
+        (record['department'] as { id?: unknown }).id != null)
+    );
+  }
+
+  private isDepartmentSelectField(field: DynamicField): boolean {
+    const endpoint = this.normalizeModuleEndpoint(field.optionSource?.endpoint);
+    if (endpoint === 'departments' || endpoint === 'department') {
+      return true;
+    }
+    const token = this.normalizeFieldToken(`${field.name} ${field.label}`);
+    return (
+      token === 'department' ||
+      token === 'departments' ||
+      token === 'department_team' ||
+      token.includes('department')
+    );
+  }
+
+  private isJobPositionSelectField(field: DynamicField): boolean {
+    const endpoint = this.normalizeModuleEndpoint(field.optionSource?.endpoint);
+    if (
+      endpoint === 'jobpositions' ||
+      endpoint === 'job-position' ||
+      endpoint === 'job-positions' ||
+      endpoint === 'jobposition'
+    ) {
+      return true;
+    }
+    const token = this.normalizeFieldToken(`${field.name} ${field.label}`);
+    return (
+      token === 'position' ||
+      token === 'job_position' ||
+      token === 'job_positions' ||
+      token === 'job_title' ||
+      token.includes('job_position') ||
+      token.includes('job_title')
+    );
+  }
+
+  private normalizeModuleEndpoint(endpoint?: string | null): string {
+    return String(endpoint ?? '')
+      .trim()
+      .toLowerCase()
+      .replace(/^\/+/, '')
+      .split('?')[0]
+      .replace(/\/+$/, '')
+      .replace(/_/g, '-');
+  }
+
+  private normalizeFieldToken(value: string): string {
+    return value
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
   }
 
   // ---------------------------------------------------------------------------
