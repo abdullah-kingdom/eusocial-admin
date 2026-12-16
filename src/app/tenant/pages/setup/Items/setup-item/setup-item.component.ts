@@ -16,6 +16,8 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, map, of, skip, switchMap } from 'rxjs';
 import { loadDynamicDropdownOptions } from '../../../../../shared/dynamic-listing/dynamic-field-options.loader';
 import { TenantItemService } from '../../../../../services/tenant-item.service';
+import { TenantCategoryService } from '../../../../../services/tenant-category.service';
+import { Category } from '../../../../../interfaces/category';
 import { ReportingGroupService } from '../../../../../services/reporting-group.service';
 import { FormStorageService } from '../../../../forms/services/form-storage.service';
 import { FormField } from '../../../../form-builder/models/form-field.model';
@@ -68,6 +70,12 @@ import {
   readSetupReportingGroupFromRecord,
   setupReportingGroupPatchValue,
 } from '../../shared/setup-reporting-group-field.utils';
+import {
+  applySetupCategoryToPayload,
+  hideSetupCategoryFieldInForm,
+  readSetupCategoryIdFromRecord,
+  readSetupCategoryNameFromRecord,
+} from '../../shared/setup-category-field.utils';
 
 /** Query param marking the browser-history entry of the open Form Builder. */
 const FORM_BUILDER_QUERY_PARAM = 'formBuilder';
@@ -85,6 +93,7 @@ export class SetupItemComponent {
   private readonly router = inject(Router);
   private readonly formStorageService = inject(FormStorageService);
   private readonly itemService = inject(TenantItemService);
+  private readonly categoryService = inject(TenantCategoryService);
   private readonly reportingGroupService = inject(ReportingGroupService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly layoutChrome = inject(TenantLayoutChromeService);
@@ -120,6 +129,13 @@ export class SetupItemComponent {
   } | null>(null);
   readonly reportingGroupsLoading = signal(false);
   readonly reportingGroupDropdownOpen = signal(false);
+
+  /** Direct Item ↔ Category relationship (`category_id`). */
+  readonly selectedCategoryId = signal<number | null>(null);
+  readonly selectedCategoryLabel = signal<string | null>(null);
+  readonly categoryOptions = signal<Category[]>([]);
+  readonly categoriesLoading = signal(false);
+  readonly categoryDropdownOpen = signal(false);
 
   readonly builderVisible = signal(false);
   readonly builderLoading = signal(false);
@@ -284,6 +300,7 @@ export class SetupItemComponent {
     this.itemId.set(this.route.snapshot.paramMap.get('id') || '');
     this.loadFormFields();
     this.loadReportingGroups();
+    this.loadCategories();
     this.syncBuilderWithBrowserHistory();
   }
 
@@ -318,14 +335,18 @@ export class SetupItemComponent {
       return;
     }
 
-    const formValues = applySetupReportingGroupToPayload(
-      applySetupActiveToPayload(
-        this.mapFormValuesToFieldIds(form.value),
+    const formValues = applySetupCategoryToPayload(
+      applySetupReportingGroupToPayload(
+        applySetupActiveToPayload(
+          this.mapFormValuesToFieldIds(form.value),
+          this.formFields(),
+          this.itemActive(),
+        ),
         this.formFields(),
-        this.itemActive(),
+        this.selectedReportingCategoryId(),
       ),
       this.formFields(),
-      this.selectedReportingCategoryId(),
+      this.selectedCategoryId(),
     );
 
     const id = this.itemId();
@@ -811,9 +832,11 @@ export class SetupItemComponent {
         next: (fields) => {
           const previousFields = this.formFields();
           const preservedValues = this.latestFormValue();
-          const fillFields = hideSetupActiveFieldInForm(
-            hideSetupReportingGroupFieldInForm(
-              this.enrichReportingGroupFields(fields),
+          const fillFields = hideSetupCategoryFieldInForm(
+            hideSetupActiveFieldInForm(
+              hideSetupReportingGroupFieldInForm(
+                this.enrichReportingGroupFields(fields),
+              ),
             ),
           );
           this.formFields.set(fillFields);
@@ -867,13 +890,15 @@ export class SetupItemComponent {
 
           this.loadedRecord.set(item);
 
-          const categoryId = readSetupReportingGroupFromRecord(item, fields);
-          if (categoryId) {
-            this.restoreReportingGroupSelection(categoryId);
+          const reportingCategoryId = readSetupReportingGroupFromRecord(item, fields);
+          if (reportingCategoryId) {
+            this.restoreReportingGroupSelection(reportingCategoryId);
           } else {
             this.selectedReportingCategoryId.set(null);
             this.selectedReportingGroupOption.set(null);
           }
+
+          this.restoreCategorySelection(item, fields);
 
           const patchData = applySetupReportingGroupToPatchData(
             applySetupActiveToPatchData(
@@ -1222,12 +1247,152 @@ export class SetupItemComponent {
   /** Toggle the dropdown open state. */
   toggleReportingGroupDropdown(): void {
     this.reportingGroupDropdownOpen.update((open) => !open);
+    if (this.reportingGroupDropdownOpen()) {
+      this.categoryDropdownOpen.set(false);
+    }
   }
 
   /** Close the dropdown when clicking outside. */
   @HostListener('document:click')
   closeReportingGroupDropdown(): void {
     this.reportingGroupDropdownOpen.set(false);
+    this.categoryDropdownOpen.set(false);
+  }
+
+  /** Active categories for new assignments, plus inactive current selection when editing. */
+  readonly categoriesForDropdown = computed(() => {
+    const selectedId = this.selectedCategoryId();
+    const options = this.categoryOptions();
+    const active = options.filter((category) => category.is_active !== false);
+    if (selectedId == null) {
+      return active;
+    }
+
+    const selected = options.find((category) => Number(category.id) === selectedId);
+    if (!selected || selected.is_active !== false) {
+      return active;
+    }
+
+    // Preserve inactive existing category for display; do not offer other inactive ones.
+    return [selected, ...active.filter((category) => Number(category.id) !== selectedId)];
+  });
+
+  readonly categoryTriggerLabel = computed(() => {
+    if (this.categoriesLoading()) {
+      return 'Loading categories...';
+    }
+    const label = String(this.selectedCategoryLabel() ?? '').trim();
+    return label || 'Choose a category';
+  });
+
+  toggleCategoryDropdown(): void {
+    this.categoryDropdownOpen.update((open) => !open);
+    if (this.categoryDropdownOpen()) {
+      this.reportingGroupDropdownOpen.set(false);
+    }
+  }
+
+  selectCategory(category: Category | null): void {
+    if (!category) {
+      this.selectedCategoryId.set(null);
+      this.selectedCategoryLabel.set(null);
+      this.categoryDropdownOpen.set(false);
+      return;
+    }
+
+    const id = Number(category.id);
+    if (!Number.isFinite(id) || id <= 0) {
+      return;
+    }
+
+    // Do not allow newly assigning an inactive category.
+    if (category.is_active === false && this.selectedCategoryId() !== id) {
+      return;
+    }
+
+    this.selectedCategoryId.set(id);
+    this.selectedCategoryLabel.set(String(category.name ?? '').trim() || null);
+    this.categoryDropdownOpen.set(false);
+  }
+
+  clearCategorySelection(): void {
+    this.selectCategory(null);
+  }
+
+  private loadCategories(): void {
+    this.categoriesLoading.set(true);
+    this.categoryService
+      .getCategories({ page: 1, limit: 200 })
+      .pipe(
+        finalize(() => this.categoriesLoading.set(false)),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe({
+        next: (res) => {
+          const rows = Array.isArray(res?.data) ? res.data : [];
+          this.categoryOptions.set(rows);
+          this.syncSelectedCategoryLabel();
+        },
+        error: () => {
+          this.categoryOptions.set([]);
+        },
+      });
+  }
+
+  private restoreCategorySelection(
+    item: Record<string, unknown>,
+    fields: readonly DynamicField[],
+  ): void {
+    const categoryId = readSetupCategoryIdFromRecord(item, fields);
+    const nestedName = readSetupCategoryNameFromRecord(item);
+
+    this.selectedCategoryId.set(categoryId);
+    if (nestedName) {
+      this.selectedCategoryLabel.set(nestedName);
+    } else {
+      this.syncSelectedCategoryLabel();
+    }
+
+    // Ensure inactive assigned category remains visible in the dropdown list.
+    if (categoryId != null) {
+      const existing = this.categoryOptions().some(
+        (category) => Number(category.id) === categoryId,
+      );
+      if (!existing) {
+        const nested = item['category'];
+        const name =
+          nestedName ||
+          (nested && typeof nested === 'object'
+            ? String((nested as { name?: unknown }).name ?? '').trim()
+            : '');
+        this.categoryOptions.update((rows) => [
+          {
+            id: categoryId,
+            name: name || `Category #${categoryId}`,
+            is_active: false,
+            description: null,
+          },
+          ...rows,
+        ]);
+      }
+    }
+  }
+
+  private syncSelectedCategoryLabel(): void {
+    const selectedId = this.selectedCategoryId();
+    if (selectedId == null) {
+      if (!this.selectedCategoryLabel()) {
+        this.selectedCategoryLabel.set(null);
+      }
+      return;
+    }
+
+    const match = this.categoryOptions().find(
+      (category) => Number(category.id) === selectedId,
+    );
+    if (match) {
+      this.selectedCategoryLabel.set(String(match.name ?? '').trim() || null);
+    }
   }
 
   /**

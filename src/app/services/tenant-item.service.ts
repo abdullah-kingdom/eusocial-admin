@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { environment } from '../../environments/environment';
 
@@ -11,10 +11,25 @@ export class TenantItemService {
 
   constructor(private http: HttpClient) {}
 
-  getItems(page: number = 1, limit?: number) {
-    return this.http.get<any>(
-      `${this.baseUrl}?page=${page}${limit ? `&limit=${limit}` : ''}`
-    );
+  getItems(
+    page: number = 1,
+    limit?: number,
+    filters: Record<string, unknown> = {},
+  ) {
+    let params = new HttpParams().set('page', String(page));
+
+    if (limit != null && limit > 0) {
+      params = params.set('limit', String(limit));
+    }
+
+    for (const [key, value] of Object.entries(filters)) {
+      if (value === undefined || value === null || value === '') {
+        continue;
+      }
+      params = params.set(key, String(value));
+    }
+
+    return this.http.get<any>(this.baseUrl, { params });
   }
 
   searchItems(filters: any = {}, limit?: number) {

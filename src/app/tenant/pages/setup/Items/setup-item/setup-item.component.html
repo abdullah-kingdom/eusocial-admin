@@ -57,8 +57,66 @@
       (builderClick)="onEditForm()"
     ></app-setup-entity-header>
 
-    <!-- Reporting Group Dropdown -->
-    <div class="mb-4 flex items-center gap-4 mx-auto w-full max-w-5xl font-ibm">
+    <!-- Category + Reporting Group -->
+    <div class="mb-4 flex flex-wrap items-end gap-4 mx-auto w-full max-w-5xl font-ibm">
+      <div>
+        <label class="block text-sm font-[14px] font-weight-[500] text-[#000000] mb-1.5">Category</label>
+        <div class="relative w-[280px]">
+          <button
+            type="button"
+            class="w-full flex items-center justify-between rounded-lg border border-[#BDBDBD] rounded-xl bg-white px-3.5 py-2.5 text-[15px] text-[#5E5E5E] transition hover:border-[#FF9015] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/20 disabled:cursor-not-allowed disabled:opacity-50"
+            [disabled]="categoriesLoading()"
+            (click)="toggleCategoryDropdown(); $event.stopPropagation()"
+            [attr.aria-expanded]="categoryDropdownOpen()"
+            aria-haspopup="listbox"
+          >
+            <span class="truncate">{{ categoryTriggerLabel() }}</span>
+            <svg class="shrink-0 ml-2 text-[#6B7280] transition-transform" [class.rotate-180]="categoryDropdownOpen()" width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M1 1L5 5L9 1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="black"/>
+            </svg>
+          </button>
+
+          @if (categoryDropdownOpen()) {
+            <div
+              class="absolute left-0 top-full z-50 mt-1 w-full min-w-[280px] max-h-80 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white shadow-lg"
+              (click)="$event.stopPropagation()"
+            >
+              @if (categoriesLoading()) {
+                <div class="px-4 py-6 text-center text-sm text-[#6B7280]">
+                  Loading categories...
+                </div>
+              } @else if (categoriesForDropdown().length === 0) {
+                <div class="px-4 py-6 text-center text-sm text-[#6B7280]">
+                  No categories available
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="w-full px-3.5 py-2.5 text-left text-sm text-[#6B7280] hover:bg-[#F9FAFB] transition-colors border-b border-[#EEF2F7]"
+                  (click)="clearCategorySelection()"
+                >
+                  No category
+                </button>
+                @for (category of categoriesForDropdown(); track category.id) {
+                  <button
+                    type="button"
+                    class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 text-left text-sm text-[#161616] hover:bg-[#F9FAFB] transition-colors"
+                    [class.bg-[#FFF7ED]]="selectedCategoryId() === category.id"
+                    (click)="selectCategory(category)"
+                  >
+                    <span class="truncate">{{ category.name }}</span>
+                    @if (category.is_active === false) {
+                      <span class="shrink-0 text-[11px] text-[#9CA3AF]">Inactive</span>
+                    }
+                  </button>
+                }
+              }
+            </div>
+          }
+        </div>
+      </div>
+
+      <div>
       <label class="block text-sm font-[14px] font-weight-[500] text-[#000000] mb-1.5">Reporting group</label>
       <div class="relative w-[280px]">
         <button
@@ -146,6 +204,7 @@
             }
           </div>
         }
+      </div>
       </div>
     </div>
   }
