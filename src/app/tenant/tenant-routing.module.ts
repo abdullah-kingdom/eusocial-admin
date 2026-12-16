@@ -24,6 +24,8 @@ import { SetupUsersListing } from './pages/setup/Users/setup-users-listing/setup
 import { SetupJobPositionListingComponent } from './pages/setup/Job-Positions/setup-job-position-listing/setup-job-position-listing.component';
 import { SetupDepartmentListingComponent } from './pages/setup/Departments/setup-department-listing/setup-department-listing.component';
 import { SetupDepartmentComponent } from './pages/setup/Departments/setup-department/setup-department.component';
+import { SetupCategoryListingComponent } from './pages/setup/Categories/setup-category-listing/setup-category-listing.component';
+import { SetupCategoryComponent } from './pages/setup/Categories/setup-category/setup-category.component';
 
 import { LocationComponent } from './pages/extra-management/location/location.component';
 import { LocationListingComponent } from './pages/extra-management/location-listing/location-listing.component';
@@ -266,6 +268,25 @@ const routes: Routes = [
             component: SetupDepartmentComponent,
             canActivate: [permissionGuard],
             data: { permission: PERMISSIONS.DEPARTMENTS.EDIT },
+          },
+
+          {
+            path: 'categories',
+            component: SetupCategoryListingComponent,
+            canActivate: [permissionGuard],
+            data: { permission: PERMISSIONS.CATEGORIES.VIEW },
+          },
+          {
+            path: 'categories/create',
+            component: SetupCategoryComponent,
+            canActivate: [permissionGuard],
+            data: { permission: PERMISSIONS.CATEGORIES.CREATE },
+          },
+          {
+            path: 'categories/edit/:id',
+            component: SetupCategoryComponent,
+            canActivate: [permissionGuard],
+            data: { permission: PERMISSIONS.CATEGORIES.EDIT },
           },
 
           {

@@ -100,6 +100,16 @@ export class TenantSidebarComponent {
       || this.permissions.hasPermissionName(PERMISSIONS.DEPARTMENTS.VIEW);
   }
 
+  canSeeCategories(): boolean {
+    return this.permissions.hasModuleAccess(PERMISSION_MODULES.CATEGORIES)
+      || this.permissions.hasAnyPermission(
+        PERMISSIONS.CATEGORIES.VIEW,
+        PERMISSIONS.CATEGORIES.CREATE,
+        PERMISSIONS.CATEGORIES.EDIT,
+        PERMISSIONS.CATEGORIES.DELETE,
+      );
+  }
+
   canSeeItems(): boolean {
     return this.permissions.hasModuleAccess(PERMISSION_MODULES.ITEMS)
       || this.permissions.hasPermissionName(PERMISSIONS.ITEMS.VIEW);
@@ -151,6 +161,7 @@ export class TenantSidebarComponent {
     return !this.isEmployee && (
       this.canSeeJobPositions()
       || this.canSeeDepartments()
+      || this.canSeeCategories()
       || this.canSeeReportingGroups()
     );
   }
