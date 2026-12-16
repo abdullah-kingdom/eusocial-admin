@@ -80,6 +80,8 @@ export function canonicalizeModuleKey(raw: string): string {
     jobpositions: PERMISSION_MODULES.JOB_POSITIONS,
     department: PERMISSION_MODULES.DEPARTMENTS,
     departments: PERMISSION_MODULES.DEPARTMENTS,
+    category: PERMISSION_MODULES.CATEGORIES,
+    categories: PERMISSION_MODULES.CATEGORIES,
     'reporting group': PERMISSION_MODULES.REPORTING_GROUPS,
     'reporting groups': PERMISSION_MODULES.REPORTING_GROUPS,
     'reporting-group': PERMISSION_MODULES.REPORTING_GROUPS,
@@ -174,6 +176,8 @@ function actionToPermissionNames(moduleKey: string, action: string): string[] {
       return [`${action}-job-position`];
     case PERMISSION_MODULES.DEPARTMENTS:
       return [`${action}-department`];
+    case PERMISSION_MODULES.CATEGORIES:
+      return [`${action}-category`];
     case PERMISSION_MODULES.REPORTING_GROUPS:
       return [`${action}-reporting-group`];
     case PERMISSION_MODULES.ROLES:
@@ -334,6 +338,9 @@ function inferModuleFromPermissionName(name: string): string {
   }
   if (name.includes('department')) {
     return PERMISSION_MODULES.DEPARTMENTS;
+  }
+  if (name.includes('categor')) {
+    return PERMISSION_MODULES.CATEGORIES;
   }
   if (name.includes('reporting-group')) {
     return PERMISSION_MODULES.REPORTING_GROUPS;

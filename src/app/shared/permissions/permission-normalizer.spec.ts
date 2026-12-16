@@ -121,10 +121,36 @@ describe('permission-normalizer', () => {
     expect(canonicalizeModuleKey('User')).toBe('users');
     expect(canonicalizeModuleKey('Job Position')).toBe('job-positions');
     expect(canonicalizeModuleKey('Location')).toBe('locations');
+    expect(canonicalizeModuleKey('Department')).toBe('departments');
+    expect(canonicalizeModuleKey('Category')).toBe('categories');
     expect(canonicalizeModuleKey('Form Template')).toBe('form-template');
     expect(canonicalizeModuleKey('Template')).toBe('form-template');
     expect(canonicalizeModuleKey('Task')).toBe('task');
     expect(canonicalizeModuleKey('Form')).toBe('form');
+  });
+
+  it('flattens Category module actions to category permission slugs', () => {
+    const flat = flattenRolePermissions([
+      {
+        module: { name: 'Category' },
+        permissions: [
+          { id: 10, name: 'Create' },
+          { id: 11, name: 'View' },
+          { id: 12, name: 'Edit' },
+          { id: 13, name: 'Delete' },
+        ],
+      },
+    ]);
+
+    const names = flat.map((p) => p.name);
+    expect(names).toEqual([
+      'create-category',
+      'view-category',
+      'edit-category',
+      'delete-category',
+    ]);
+    expect(flat.every((p) => p.module === 'categories')).toBe(true);
+    expect(names).not.toContain('view-categorie');
   });
 
   it('normalizes allowedModules from strings and objects', () => {
