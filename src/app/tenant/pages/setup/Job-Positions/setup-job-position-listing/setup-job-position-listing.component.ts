@@ -38,7 +38,6 @@ export class SetupJobPositionListingComponent {
   readonly canCreate = this.permissionService.hasPermissionName(PERMISSIONS.JOB_POSITIONS.CREATE);
   readonly canEdit = this.permissionService.hasPermissionName(PERMISSIONS.JOB_POSITIONS.EDIT);
   readonly canDelete = this.permissionService.hasPermissionName(PERMISSIONS.JOB_POSITIONS.DELETE);
-  menuPlacement: 'top' | 'bottom' = 'bottom';
   jobPositions: any[] = [];
   isLoading = false;
   page = 1;
@@ -577,35 +576,39 @@ nextPage(): void {
   }
 
   toggleRowMenu(jobId: number, event: Event): void {
-    // event.stopPropagation();
-    // if (this.openMenuId === jobId) {
-    //   this.openMenuId = null;
-    //   return;
-    // }
-    // const target = event.currentTarget as HTMLElement | null;
-    // const rect = target?.getBoundingClientRect();
-    // this.menuTop = (rect?.bottom ?? 0) + 6;
-    // this.menuLeft = rect?.right ?? 0;
-    // this.openMenuId = jobId;
     event.stopPropagation();
     if (this.openMenuId === jobId) {
       this.openMenuId = null;
       return;
     }
 
-    const target = event.currentTarget as HTMLElement;
-    const rect = target.getBoundingClientRect();
+    const target = event.currentTarget as HTMLElement | null;
+    const rect = target?.getBoundingClientRect();
+    const menuWidth = 192;
+    const menuHeight = 160;
+    const gap = 6;
+    const margin = 8;
 
-    const dropdownHeight = 150;
-    const spaceBelow = window.innerHeight - rect.bottom;
-    const spaceAbove = rect.top;
+    let top = (rect?.bottom ?? 0) + gap;
+    const above = (rect?.top ?? 0) - gap - menuHeight;
+    if (top + menuHeight > window.innerHeight - margin && above >= margin) {
+      top = above;
+    }
 
-    this.menuPlacement =
-      spaceBelow < dropdownHeight && spaceAbove > spaceBelow
-        ? 'top'
-        : 'bottom';
+    let left = (rect?.right ?? 0) - menuWidth;
+    left = Math.min(left, window.innerWidth - menuWidth - margin);
+    left = Math.max(margin, left);
 
+    this.menuTop = top;
+    this.menuLeft = left;
     this.openMenuId = jobId;
+  }
+
+  openMenuJob(): any | null {
+    if (this.openMenuId == null) {
+      return null;
+    }
+    return this.jobPositions.find((job) => job.id === this.openMenuId) ?? null;
   }
 
   departmentOptions(): string[] {
