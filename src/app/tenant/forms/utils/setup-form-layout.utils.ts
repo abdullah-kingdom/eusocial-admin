@@ -3,6 +3,7 @@ import {
   cloneOptionSource,
   createFieldFromTemplate,
   generateFieldId,
+  toFieldName,
 } from '../../form-builder/utils/form-field.factory';
 import { createOptionId } from '../../form-builder/utils/field-options.utils';
 import { buildUniqueFieldName } from '../../form-builder/utils/form-field-operations';
@@ -222,11 +223,46 @@ export function hydrateSetupSections(
   return sections.length ? sections : buildDefaultSetupSections(fields);
 }
 
+/**
+ * Resolve a unique Setup field `name` from the label.
+ * Syncs name when the label changes or the current name is missing/colliding;
+ * otherwise keeps the existing name so Dynamic Options edits do not rename fields.
+ */
+export function resolveSetupFieldName(
+  updated: FormField,
+  previous: FormField | null | undefined,
+  siblings: FormField[],
+): string {
+  const existingName = String(updated.name ?? '').trim();
+  const desiredBase = toFieldName(updated.label);
+  const labelChanged =
+    !!previous &&
+    String(previous.label ?? '').trim() !== String(updated.label ?? '').trim();
+  const nameCollision =
+    !!existingName &&
+    siblings.some(
+      (field) =>
+        String(field.name ?? '').trim().toLowerCase() ===
+        existingName.toLowerCase(),
+    );
+
+  if (labelChanged || !existingName || nameCollision) {
+    return buildUniqueFieldName(desiredBase, siblings);
+  }
+
+  return existingName;
+}
+
 /** Update a field in place across sections (settings edits). */
 export function updateFieldInSetupSections(
   sections: SetupFormSection[],
   updated: FormField,
 ): SetupFormSection[] {
+  const allFields = flattenSetupSections(sections);
+  const previous = allFields.find((field) => field.id === updated.id) ?? null;
+  const siblings = allFields.filter((field) => field.id !== updated.id);
+  const nextName = resolveSetupFieldName(updated, previous, siblings);
+
   return sections.map((section) => ({
     ...section,
     rows: section.rows.map((row) => ({
@@ -235,6 +271,7 @@ export function updateFieldInSetupSections(
         field.id === updated.id
           ? {
               ...updated,
+              name: nextName,
               width: normalizeBuilderWidthUnits(updated.width),
             }
           : field,
