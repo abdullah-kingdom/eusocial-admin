@@ -12,11 +12,12 @@ import {
 import { CdkDrag, CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { FormCanvasComponent } from '../../../form-builder/components/form-canvas/form-canvas.component';
 import { FormField } from '../../../form-builder/models/form-field.model';
-import { applyCanvasDrop } from '../../../form-builder/utils/form-field-operations';
+import { applyCanvasDrop, buildUniqueFieldName } from '../../../form-builder/utils/form-field-operations';
 import {
   buildPlaceholderFromLabel,
   createFieldFromTemplate,
   supportsPlaceholderAutoGeneration,
+  toFieldName,
 } from '../../../form-builder/utils/form-field.factory';
 import { SharedModule } from '../../../../shared/shared.module';
 import {
@@ -26,6 +27,7 @@ import {
   defaultSetupNewFieldWidth,
   duplicateSetupRow,
   duplicateSetupSection,
+  flattenSetupSections,
   formatSetupSectionMeta,
   isSetupRowDragData,
   isSetupSectionDragData,
@@ -465,12 +467,24 @@ export class SetupFormLayoutCanvasComponent {
     return field;
   }
 
-  /** Palette template → new builder field (new id, auto placeholder). */
-  private createPaletteField(template: Partial<FormField>): FormField {
+  /**
+   * Palette template → new builder field (new id, unique name, auto placeholder).
+   * Pass `existingFields` when creating several fields in one drop so names stay unique within the batch.
+   */
+  private createPaletteField(
+    template: Partial<FormField>,
+    existingFields: FormField[] = flattenSetupSections(this.sections),
+  ): FormField {
     const field = createFieldFromTemplate(template);
     if (supportsPlaceholderAutoGeneration(field.type)) {
       field.placeholder = buildPlaceholderFromLabel(field.label);
     }
+    // createFieldFromTemplate derives name from the default label (e.g. select_field).
+    // Uniquify so multiple Custom Selects are not identical before the label is edited.
+    field.name = buildUniqueFieldName(
+      toFieldName(field.label) || field.name || field.type || 'field',
+      existingFields,
+    );
     return field;
   }
 
@@ -499,14 +513,19 @@ export class SetupFormLayoutCanvasComponent {
       return true;
     }
 
+    const existingForNames = [...flattenSetupSections(this.sections)];
     const newRows: SetupFormRow[] = data.blockRows
       .filter((templates) => templates.length > 0)
       .map((templates) => ({
         id: createSetupRowId(),
-        fields: templates.map((template) => ({
-          ...this.createPaletteField(template),
-          width: templates.length > 1 ? 6 : 12,
-        })),
+        fields: templates.map((template) => {
+          const field = this.createPaletteField(template, existingForNames);
+          existingForNames.push(field);
+          return {
+            ...field,
+            width: templates.length > 1 ? 6 : 12,
+          };
+        }),
       }));
     if (!newRows.length) {
       return true;

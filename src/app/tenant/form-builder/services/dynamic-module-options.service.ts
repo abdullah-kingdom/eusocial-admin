@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, catchError, map, of, shareReplay, switchMap } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -9,6 +9,11 @@ import {
 } from '../../forms/models/form-module.model';
 import { FormsService } from '../../forms/services/forms.service';
 import { FormStorageService } from '../../forms/services/form-storage.service';
+import { LocationCacheService } from '../../../services/location-cache.service';
+import {
+  isLazyLocationCatalogKind,
+  resolveBuilderLocationKind,
+} from '../utils/location-field-dependencies.utils';
 
 const MODULE_API_PATHS: Record<string, string> = {
   users: '/users',
@@ -26,6 +31,8 @@ const MODULE_API_PATHS: Record<string, string> = {
   jobpositions: '/jobpositions',
   department: '/departments',
   departments: '/departments',
+  category: '/categories',
+  categories: '/categories',
   'reporting-group': '/reporting-groups',
   'reporting-groups': '/reporting-groups',
 };
@@ -63,6 +70,7 @@ export class DynamicModuleOptionsService {
   private readonly moduleDataCache = new Map<string, Observable<ModuleDataCache>>();
   private readonly schemaFieldsCache = new Map<string, Observable<FormField[]>>();
   private readonly moduleTypeBySlug = new Map<string, FormModuleKind>();
+  private readonly locationCache = inject(LocationCacheService);
 
   constructor(
     private http: HttpClient,
@@ -94,6 +102,21 @@ export class DynamicModuleOptionsService {
 
   getModuleRecords(moduleSlug: string): Observable<Record<string, unknown>[]> {
     const cacheKey = this.normalizeSlug(moduleSlug);
+    const locationKind = resolveBuilderLocationKind(moduleSlug);
+
+    // Never fetch unfiltered State/City catalogs (Form Builder + Related Data).
+    if (isLazyLocationCatalogKind(locationKind)) {
+      return of([]);
+    }
+
+    // Countries: serve from LocationCacheService only — no extra HTTP catalog call.
+    if (locationKind === 'countries') {
+      const cached = this.locationCache.countries();
+      const records = Array.isArray(cached)
+        ? (cached as Record<string, unknown>[])
+        : [];
+      return of(records);
+    }
 
     if (!this.recordsCache.has(cacheKey)) {
       const endpoint = this.resolveModuleEndpoint(moduleSlug);
@@ -533,6 +556,7 @@ export class DynamicModuleOptionsService {
     const hints: Array<{ match: RegExp; endpoint: string }> = [
       { match: /(^|_)job_?positions?(_id)?$/, endpoint: 'jobpositions' },
       { match: /(^|_)departments?(_id)?$/, endpoint: 'departments' },
+      { match: /(^|_)categor(y|ies)(_id)?$/, endpoint: 'categories' },
       { match: /(^|_)roles?(_id)?$/, endpoint: 'roles' },
       { match: /(^|_)vendors?(_id)?$/, endpoint: 'vendors' },
       { match: /(^|_)items?(_id)?$/, endpoint: 'items' },

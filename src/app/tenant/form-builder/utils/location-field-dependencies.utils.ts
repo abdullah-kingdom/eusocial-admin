@@ -97,6 +97,42 @@ export function isMultiSelectionTypeHiddenForModule(
   return resolveBuilderLocationKind(moduleSlug) != null;
 }
 
+/**
+ * States/Cities must never load as full catalogs in the Form Builder.
+ * Countries may use LocationCacheService when a lightweight list is needed.
+ */
+export function isLazyLocationCatalogKind(
+  kind: BuilderLocationKind | null | undefined
+): boolean {
+  return kind === 'states' || kind === 'cities';
+}
+
+/**
+ * Drop baked Country/State/City option catalogs from a field while keeping
+ * optionSource endpoint metadata intact.
+ */
+export function clearLocationFieldCatalogOptions(field: FormField): FormField {
+  if (getFieldLocationKind(field) == null) {
+    return field;
+  }
+
+  if (!Array.isArray(field.options) || field.options.length === 0) {
+    return field;
+  }
+
+  return {
+    ...field,
+    options: [],
+  };
+}
+
+/** Strip location catalogs from an in-memory schema (load / save paths). */
+export function clearLocationCatalogOptionsInSchema(
+  fields: FormField[]
+): FormField[] {
+  return fields.map((field) => clearLocationFieldCatalogOptions(field));
+}
+
 export function getLocationFieldDeleteBlockReason(
   field: FormField,
   schema: FormField[]

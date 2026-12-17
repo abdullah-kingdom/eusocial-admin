@@ -24,6 +24,7 @@ import {
   normalizeStaticChoiceOptions,
 } from '../../utils/field-options.utils';
 import { resolveFieldOptionSource } from '../../utils/option-source.utils';
+import { getFieldLocationKind } from '../../utils/location-field-dependencies.utils';
 import {
   getRangePlaceholderFrom,
   getRangePlaceholderTo,
@@ -248,6 +249,13 @@ export class FormFieldPreviewComponent implements OnChanges {
   }
 
   private setDisplayOptionsFromStatic(): void {
+    // Location dynamic selects keep options empty (resolved at fill time).
+    // Never render a stale baked Country/State/City catalog in the canvas.
+    if (getFieldLocationKind(this.field) != null) {
+      this.displayOptions = [];
+      return;
+    }
+
     this.displayOptions = this.normalizeStaticOptions(this.field.options);
   }
 

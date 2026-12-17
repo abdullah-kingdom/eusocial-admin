@@ -145,6 +145,7 @@ import {
   normalizeMeasurementValue,
 } from '../../../shared/dynamic-form/measurement-field.utils';
 import {
+  getFieldLocationKind,
   getLocationFieldDeleteBlockReason,
   isDynamicSelectOptionsHiddenForModule,
   isMultiSelectionTypeHiddenForModule,
@@ -3564,6 +3565,15 @@ export class FieldSettingsComponent implements OnDestroy {
       return;
     }
 
+    // States/Cities: never pull full catalogs for Related Data either.
+    // Countries still go through getModuleData (cache-backed, no extra HTTP).
+    if (resolveBuilderLocationKind(endpoint) === 'states'
+      || resolveBuilderLocationKind(endpoint) === 'cities') {
+      this.relatedPropertyCache.set(sourceFieldId, []);
+      this.relatedRecordsCache.set(sourceFieldId, []);
+      return;
+    }
+
     this.relatedPropertyLoading.add(sourceFieldId);
     this.dynamicModuleOptionsService.getModuleData(endpoint).subscribe({
       next: data => {
@@ -4525,6 +4535,13 @@ export class FieldSettingsComponent implements OnDestroy {
     this.dynamicOptionsSearchQuery = '';
     this.restoreModuleDataFromCache();
 
+    // Drop stale baked Country/State/City catalogs from older schemas.
+    if (getFieldLocationKind(this._field) != null && this._field.options?.length) {
+      this._field.options = [];
+      this.skipFieldReinitialize = true;
+      this.onChange();
+    }
+
     if (
       this.optionsMode === 'dynamic' &&
       isMultiSelectionTypeHiddenForModule(this.selectedModuleSlug) &&
@@ -4654,6 +4671,12 @@ export class FieldSettingsComponent implements OnDestroy {
   ): void {
     const { preserveSelection = false, emitUpdate = true } = options;
 
+    // Location modules: configuration-only in Form Builder (no catalog fetch/bake).
+    if (resolveBuilderLocationKind(moduleSlug) != null) {
+      this.applyLocationModuleConfigOnly(moduleSlug, emitUpdate);
+      return;
+    }
+
     const cached = this.moduleDataBySlug.get(moduleSlug);
 
     if (cached) {
@@ -4687,6 +4710,38 @@ export class FieldSettingsComponent implements OnDestroy {
     });
   }
 
+  /**
+   * Countries / States / Cities: keep optionSource metadata, never load or bake
+   * full catalogs. Runtime forms resolve options via LocationCacheService.
+   */
+  private applyLocationModuleConfigOnly(
+    moduleSlug: string,
+    emitUpdate: boolean
+  ): void {
+    this.recordsLoading = false;
+    this.loadingModuleSlug = null;
+    this.moduleRecords = [];
+    this.moduleColumns = [];
+    this.availableDynamicOptions = [];
+    this.selectedDisplayColumn = DYNAMIC_SELECT_LABEL_KEY;
+
+    if (!this._field) {
+      return;
+    }
+
+    this.selectedModuleSlug = moduleSlug;
+    this._field.optionSource = this.buildDynamicOptionSource();
+    this._field.options = [];
+    if (isMultiSelectionTypeHiddenForModule(moduleSlug)) {
+      this._field.selectionType = 'single';
+    }
+
+    if (emitUpdate) {
+      this.skipFieldReinitialize = true;
+      this.onChange();
+    }
+  }
+
   private beginApiLoading(): void {
     this.apiLoadingCount += 1;
 
@@ -4716,17 +4771,11 @@ export class FieldSettingsComponent implements OnDestroy {
 
     this._field.optionSource = this.buildDynamicOptionSource();
 
-    // Countries/States/Cities: no Select Options filtering — bake all records.
+    // Countries/States/Cities: configuration only — never bake catalogs into options.
     if (isDynamicSelectOptionsHiddenForModule(this.selectedModuleSlug)) {
-      if (emitUpdate) {
-        this._field.options = [...this.availableDynamicOptions];
-        this.skipFieldReinitialize = true;
-        this.onChange();
-        return;
-      }
-
-      if (preserveSelection && !(this._field.options?.length)) {
-        this._field.options = [...this.availableDynamicOptions];
+      const hadOptions = !!(this._field.options?.length);
+      this._field.options = [];
+      if (emitUpdate || hadOptions) {
         this.skipFieldReinitialize = true;
         this.onChange();
       }

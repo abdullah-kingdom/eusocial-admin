@@ -13,10 +13,16 @@ import {
   normalizeRangeTimeFormat,
   normalizeRangeType,
 } from '../../../shared/dynamic-form/range-field.utils';
-import { resolveBuilderLocationKind } from '../../form-builder/utils/location-field-dependencies.utils';
+import {
+  clearLocationCatalogOptionsInSchema,
+  resolveBuilderLocationKind,
+} from '../../form-builder/utils/location-field-dependencies.utils';
 
 export function buildFormSchemaPayload(fields: FormField[]) {
-  const orderedFields = normalizeFieldOrder([...fields]);
+  // Never persist baked Country/State/City catalogs — keep endpoint metadata only.
+  const orderedFields = clearLocationCatalogOptionsInSchema(
+    normalizeFieldOrder([...fields]),
+  );
 
   return {
     schema: {
@@ -91,9 +97,12 @@ export function buildFormSchemaPayload(fields: FormField[]) {
         defaultValue: field.defaultValue ?? field.value ?? null,
         defaultValueSource: field.defaultValueSource ?? null,
         options:
-          field.optionSource?.type === 'dynamic'
-            ? toDynamicSelectOptionIds(field.options)
-            : field.options || [],
+          field.optionSource?.type === 'dynamic' &&
+          resolveBuilderLocationKind(field.optionSource.endpoint) != null
+            ? []
+            : field.optionSource?.type === 'dynamic'
+              ? toDynamicSelectOptionIds(field.options)
+              : field.options || [],
         validations: field.validations || {},
         sortOrder: index + 1,
         width: field.width ?? 12,

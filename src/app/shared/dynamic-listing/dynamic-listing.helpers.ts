@@ -41,6 +41,7 @@ const NESTED_FIELD_MAP: Record<string, string> = {
   job_position_id: 'jobPosition',
   location_id: 'location',
   role_id: 'role',
+  category_id: 'category',
 };
 
 export function sortListingFields(fields: DynamicField[]): DynamicField[] {

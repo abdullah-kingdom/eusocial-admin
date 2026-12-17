@@ -10,6 +10,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize } from 'rxjs';
 import { TenantItemService } from '../../../../../services/tenant-item.service';
+import { TenantCategoryService } from '../../../../../services/tenant-category.service';
+import { Category } from '../../../../../interfaces/category';
 import { ReportingGroupService } from '../../../../../services/reporting-group.service';
 import { environment } from '../../../../../../environments/environment.prod';
 import { FormStorageService } from '../../../../forms/services/form-storage.service';
@@ -27,6 +29,11 @@ import {
   applySetupReportingGroupListingDisplay,
   enrichSetupReportingGroupListingFields,
 } from '../../shared/setup-reporting-group-field.utils';
+import {
+  applySetupCategoryListingDisplay,
+  enrichSetupCategoryListingFields,
+  ensureSetupCategoryListingFilter,
+} from '../../shared/setup-category-field.utils';
 import { BulkSelectionState } from '../../../../../shared/dynamic-listing/bulk-selection.state';
 import { loadDynamicDropdownOptions } from '../../../../../shared/dynamic-listing/dynamic-field-options.loader';
 import { ToastrService } from 'ngx-toastr';
@@ -44,6 +51,7 @@ const ITEMS_LISTING_FILTER_EXCLUDE_TYPES: DynamicFieldType[] = ['image'];
 })
 export class SetupItemsListing {
   private readonly itemService = inject(TenantItemService);
+  private readonly categoryService = inject(TenantCategoryService);
   private readonly reportingGroupService = inject(ReportingGroupService);
   private readonly toastr = inject(ToastrService);
   private readonly route = inject(ActivatedRoute);
@@ -59,14 +67,20 @@ export class SetupItemsListing {
   readonly items = signal<Record<string, unknown>[]>([]);
   readonly formFields = signal<DynamicField[]>([]);
   readonly reportingGroups = this.reportingGroupService.groups;
+  readonly categories = signal<Category[]>([]);
   readonly displayItems = computed(() => {
     const fields = this.formFields();
     const groups = this.reportingGroups();
+    const categories = this.categories();
     return this.items().map((record) =>
-      applySetupReportingGroupListingDisplay(
-        this.mapRecordToFieldNames(record, fields),
+      applySetupCategoryListingDisplay(
+        applySetupReportingGroupListingDisplay(
+          this.mapRecordToFieldNames(record, fields),
+          fields,
+          groups,
+        ),
         fields,
-        groups,
+        categories,
       ),
     );
   });
@@ -109,6 +123,7 @@ export class SetupItemsListing {
 
   ngOnInit(): void {
     this.loadReportingGroups();
+    this.loadCategories();
     this.loadFormFields();
     this.loadItems(this.page());
   }
@@ -267,9 +282,12 @@ export class SetupItemsListing {
       .subscribe({
         next: () => {
           this.formFields.update((fields) =>
-            enrichSetupReportingGroupListingFields(
-              fields,
-              this.reportingGroups(),
+            enrichSetupCategoryListingFields(
+              enrichSetupReportingGroupListingFields(
+                fields,
+                this.reportingGroups(),
+              ),
+              this.categories(),
             ),
           );
           this.syncFilterFieldsFromVisibleColumns(
@@ -279,6 +297,31 @@ export class SetupItemsListing {
               this.defaultVisibleCount,
             ),
           );
+        },
+      });
+  }
+
+  private loadCategories(): void {
+    this.categoryService
+      .getCategories({ page: 1, limit: 200 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const rows = Array.isArray(res?.data) ? res.data : [];
+          this.categories.set(rows);
+          this.formFields.update((fields) =>
+            enrichSetupCategoryListingFields(fields, rows),
+          );
+          this.syncFilterFieldsFromVisibleColumns(
+            getVisibleColumns(
+              this.formFields(),
+              this.columnStorageKey,
+              this.defaultVisibleCount,
+            ),
+          );
+        },
+        error: () => {
+          this.categories.set([]);
         },
       });
   }
@@ -294,9 +337,12 @@ export class SetupItemsListing {
             return;
           }
 
-          const fields = enrichSetupReportingGroupListingFields(
-            normalizeFieldOrder(res.fields || []) as DynamicField[],
-            this.reportingGroups(),
+          const fields = enrichSetupCategoryListingFields(
+            enrichSetupReportingGroupListingFields(
+              normalizeFieldOrder(res.fields || []) as DynamicField[],
+              this.reportingGroups(),
+            ),
+            this.categories(),
           );
 
           this.formFields.set(fields);
@@ -334,9 +380,12 @@ export class SetupItemsListing {
         // Options are mutated in place on the field objects. Re-apply Reporting
         // Group labels so listing/filter keep Group / Subgroup names, not IDs.
         this.formFields.update((fields) =>
-          enrichSetupReportingGroupListingFields(
-            [...fields],
-            this.reportingGroups(),
+          enrichSetupCategoryListingFields(
+            enrichSetupReportingGroupListingFields(
+              [...fields],
+              this.reportingGroups(),
+            ),
+            this.categories(),
           ),
         );
         this.syncFilterFieldsFromVisibleColumns(columns);
@@ -344,11 +393,14 @@ export class SetupItemsListing {
   }
 
   private syncFilterFieldsFromVisibleColumns(columns: DynamicField[]): void {
-    const nextFilterFields = adaptSetupReportingGroupListingFilters(
-      adaptSetupActiveListingFilters(
-        mapVisibleColumnsToFilterFields(columns, this.itemsListingFilterOptions),
+    const nextFilterFields = ensureSetupCategoryListingFilter(
+      adaptSetupReportingGroupListingFilters(
+        adaptSetupActiveListingFilters(
+          mapVisibleColumnsToFilterFields(columns, this.itemsListingFilterOptions),
+        ),
+        this.reportingGroups(),
       ),
-      this.reportingGroups(),
+      this.categories(),
     );
     const allowedKeys = new Set(nextFilterFields.map((field) => field.key));
     const previousFilterKeys = Object.keys(this.filters);
@@ -369,13 +421,20 @@ export class SetupItemsListing {
 
     const allowedKeys = this.getAllowedFilterKeys();
     const activeFilters = pruneFiltersByAllowedKeys(this.filters, allowedKeys);
+    const mappedFilters = this.mapFiltersToFieldIds(activeFilters);
 
-    const apiCall = Object.keys(activeFilters).length
-      ? this.itemService.searchItems(
-          this.mapFiltersToFieldIds(activeFilters),
-          this.pageSize(),
-        )
-      : this.itemService.getItems(page, this.pageSize());
+    // Prefer list API with page + category_id (and other filters) when possible.
+    // Fall back to search API for field-id based Form Builder filters.
+    const usesLegacyFieldFilters = Object.keys(mappedFilters).some(
+      (key) => key !== 'category_id' && key !== 'is_active' && key !== 'search',
+    );
+
+    const apiCall =
+      Object.keys(mappedFilters).length === 0
+        ? this.itemService.getItems(page, this.pageSize())
+        : usesLegacyFieldFilters
+          ? this.itemService.searchItems(mappedFilters, this.pageSize())
+          : this.itemService.getItems(page, this.pageSize(), mappedFilters);
 
     apiCall
       .pipe(
@@ -431,6 +490,11 @@ export class SetupItemsListing {
     const mapped: Record<string, unknown> = {};
 
     for (const [name, value] of Object.entries(filters)) {
+      if (name === 'category_id') {
+        mapped['category_id'] = value;
+        continue;
+      }
+
       const field = this.formFields().find((item) => item.name === name);
       const key = field ? this.getFieldKey(field) : name;
       mapped[key] = value;
