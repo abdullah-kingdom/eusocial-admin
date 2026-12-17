@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { FormField } from '../../form-builder/models/form-field.model';
 import { normalizeFieldOrder } from '../../form-builder/utils/form-field.factory';
 import { toDynamicSelectOptionIds } from '../../form-builder/utils/field-options.utils';
+import { clearLocationCatalogOptionsInSchema } from '../../form-builder/utils/location-field-dependencies.utils';
 import { Observable, map } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { LocationCacheService } from '../../../services/location-cache.service';
@@ -115,12 +116,14 @@ export class FormStorageService {
         : Array.isArray(source.schema?.sections)
           ? source.schema.sections
           : fallback?.sections || [],
-      fields: normalizeFieldOrder(
-        Array.isArray(source.fields)
-          ? source.fields
-          : Array.isArray(source.schema?.fields)
-            ? source.schema.fields
-            : fallback?.fields || []
+      fields: clearLocationCatalogOptionsInSchema(
+        normalizeFieldOrder(
+          Array.isArray(source.fields)
+            ? source.fields
+            : Array.isArray(source.schema?.fields)
+              ? source.schema.fields
+              : fallback?.fields || []
+        ),
       ),
       conditionalRules: Array.isArray(source.conditionalRules)
         ? source.conditionalRules
