@@ -58,10 +58,10 @@
     ></app-setup-entity-header>
 
     <!-- Category + Reporting Group -->
-    <div class="mb-4 flex flex-wrap items-end gap-4 mx-auto w-full max-w-5xl font-ibm">
-      <div>
+    <div class="mb-4 flex flex-wrap items-end gap-4 mx-auto w-full min-w-0 max-w-5xl font-ibm">
+      <div class="w-full min-w-0 sm:w-auto">
         <label class="block text-sm font-[14px] font-weight-[500] text-[#000000] mb-1.5">Category</label>
-        <div class="relative w-[280px]">
+        <div class="relative w-full max-w-full sm:w-[280px]">
           <button
             type="button"
             class="w-full flex items-center justify-between rounded-lg border border-[#BDBDBD] rounded-xl bg-white px-3.5 py-2.5 text-[15px] text-[#5E5E5E] transition hover:border-[#FF9015] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/20 disabled:cursor-not-allowed disabled:opacity-50"
@@ -78,7 +78,7 @@
 
           @if (categoryDropdownOpen()) {
             <div
-              class="absolute left-0 top-full z-50 mt-1 w-full min-w-[280px] max-h-80 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white shadow-lg"
+              class="absolute left-0 top-full z-50 mt-1 w-full min-w-0 max-w-full max-h-80 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white shadow-lg"
               (click)="$event.stopPropagation()"
             >
               @if (categoriesLoading()) {
@@ -116,9 +116,9 @@
         </div>
       </div>
 
-      <div>
+      <div class="w-full min-w-0 sm:w-auto">
       <label class="block text-sm font-[14px] font-weight-[500] text-[#000000] mb-1.5">Reporting group</label>
-      <div class="relative w-[280px]">
+      <div class="relative w-full max-w-full sm:w-[280px]">
         <button
           type="button"
           class="w-full flex items-center justify-between rounded-lg border border-[#BDBDBD] rounded-xl bg-white px-3.5 py-2.5 text-[15px] text-[#5E5E5E] transition hover:border-[#FF9015] focus:border-[#FF9015] focus:outline-none focus:ring-2 focus:ring-[#FF9015]/20 disabled:cursor-not-allowed disabled:opacity-50"
@@ -153,7 +153,7 @@
 
         @if (reportingGroupDropdownOpen()) {
           <div
-            class="absolute left-0 top-full z-50 mt-1 w-full min-w-[320px] max-h-80 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white shadow-lg"
+            class="absolute left-0 top-full z-50 mt-1 w-full min-w-0 max-w-full max-h-80 overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white shadow-lg"
             (click)="$event.stopPropagation()"
           >
             @if (reportingGroupsLoading()) {
@@ -211,7 +211,7 @@
 
   <!-- Hidden (not destroyed) while the Form Builder is open so entered values survive Back. -->
     <div
-      class="tenant-user-view mx-auto w-full max-w-5xl font-ibm"
+      class="tenant-user-view mx-auto w-full min-w-0 max-w-5xl font-ibm"
       [style.display]="builderVisible() ? 'none' : null"
     >
       @if (showEmptyState()) {
@@ -244,7 +244,7 @@
             </button>
           }
 
-          <div class="flex items-center gap-3 ml-auto">
+          <div class="ml-auto flex min-w-0 flex-wrap items-center gap-3">
             <button
               (click)="onFormCancel()"
               type="button"

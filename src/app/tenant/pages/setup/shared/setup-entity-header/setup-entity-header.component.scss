@@ -1,5 +1,7 @@
 :host {
   display: block;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .setup-entity-header {
@@ -9,6 +11,9 @@
   column-gap: 1.5rem;
   row-gap: 0.625rem;
   align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
 }
 
 .setup-entity-header__breadcrumb {
@@ -95,11 +100,13 @@
 
 .setup-entity-header__title {
   margin: 0;
+  min-width: 0;
   color: #161616;
   font-size: 1.75rem;
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
 .setup-entity-header--edit .setup-entity-header__title {
@@ -191,6 +198,7 @@
   justify-content: center;
   gap: 0.5rem;
   min-height: 2.5rem;
+  max-width: 100%;
   padding: 0.5rem 0.9rem;
   border: 1px solid #ff9015;
   border-radius: 0.5rem;
@@ -219,10 +227,11 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 1023px) {
   .setup-entity-header {
     grid-template-columns: 1fr;
     grid-template-rows: auto;
+    column-gap: 0;
   }
 
   .setup-entity-header__breadcrumb,
@@ -234,10 +243,25 @@
   }
 
   .setup-entity-header__actions {
+    justify-content: flex-start;
+  }
+
+  .setup-entity-header__builder-btn {
+    white-space: normal;
+    text-align: left;
+  }
+}
+
+@media (max-width: 640px) {
+  .setup-entity-header__actions {
     justify-content: stretch;
   }
 
   .setup-entity-header__builder-btn {
     width: 100%;
+  }
+
+  .setup-entity-header__title {
+    font-size: 1.5rem;
   }
 }
