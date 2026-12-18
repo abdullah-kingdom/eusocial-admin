@@ -60,7 +60,7 @@
 
   <!-- Hidden (not destroyed) while the Form Builder is open so entered values survive Back. -->
     <div
-      class="tenant-user-view mx-auto w-full max-w-5xl font-ibm"
+      class="tenant-user-view mx-auto w-full min-w-0 max-w-5xl font-ibm"
       [style.display]="builderVisible() ? 'none' : null"
     >
       @if (showEmptyState()) {
@@ -93,7 +93,7 @@
             </button>
           }
 
-          <div class="flex items-center gap-3 ml-auto">
+          <div class="ml-auto flex min-w-0 flex-wrap items-center gap-3">
             <button
               (click)="onFormCancel()"
               type="button"

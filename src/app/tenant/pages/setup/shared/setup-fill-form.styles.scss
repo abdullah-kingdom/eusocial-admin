@@ -5,7 +5,23 @@
  * Scoped under .tenant-user-view so the Form Builder is untouched.
  */
 
+.tenant-user-page {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding-left: 1rem;
+  padding-right: 1rem;
+
+  @media (min-width: 640px) {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
 .tenant-user-view {
+  min-width: 0;
+  max-width: 100%;
   /* Bottom gap below the footer (Figma ~96px total; page wrapper has no bottom padding). */
   padding-bottom: 6rem;
 
@@ -15,6 +31,10 @@
     border-radius:  0.75rem 0.75rem 0 0;
     background: #ffffff;
     box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
     padding: 1.25rem;
     @media (min-width: 640px) {
       padding: 1.5rem 1.75rem;
@@ -72,6 +92,14 @@
   ::ng-deep .field-shell:has(.field-label) .field-control-stack {
     grid-row: 2;
     min-width: 0;
+  }
+
+  ::ng-deep .dynamic-form > .grid,
+  ::ng-deep .dynamic-form .field-shell,
+  ::ng-deep .dynamic-form .form-group,
+  ::ng-deep .dynamic-form .field-control-stack {
+    min-width: 0;
+    max-width: 100%;
   }
 
   ::ng-deep .field-label {
@@ -209,6 +237,20 @@
   }
 }
 
+@media (max-width: 1023px) {
+  /* Stored 12-col builder widths stay readable when the sidebar reduces content width. */
+  .tenant-user-view {
+    ::ng-deep .dynamic-form > .grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    ::ng-deep .dynamic-form .field-shell {
+      grid-column: 1 / -1 !important;
+      min-width: 0;
+    }
+  }
+}
+
 @media (max-width: 640px) {
   .tenant-user-view {
     ::ng-deep .dynamic-form .option-group.option-group--radio {
@@ -227,12 +269,35 @@
   border: 1px solid #E0E0E0;
   border-radius: 0 0 0.75rem 0.75rem;
   flex-wrap: wrap;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
 }
 
 @media (max-width: 768px) {
   .tenant-user-actions {
     flex-direction: column;
     align-items: stretch;
+    padding: 1rem;
+
+    > div {
+      width: 100%;
+      margin-left: 0 !important;
+    }
+
+    button {
+      flex: 1 1 auto;
+      min-width: 0;
+      justify-content: center;
+    }
 
     .btn {
       flex: 1 1 auto;
