@@ -10,6 +10,7 @@ import { DragDropModule } from '@angular/cdk/drag-drop';
 import { DynamicFormComponent } from './dynamic-form/dynamic-form.component';
 import { DynamicListingComponent } from './dynamic-listing/dynamic-listing.component';
 import { TimeFieldInputComponent } from './dynamic-form/time-field-input.component';
+import { PhoneFieldInputComponent } from './dynamic-form/phone-field-input.component';
 import { DropdownPanelDirective } from './directives/dropdown-panel/dropdown-panel.directive';
 import { FlatpickrDirective } from './directives/flatpickr/flatpickr.directive';
 import { HasPermissionDirective } from './directives/has-permission.directive';
@@ -34,6 +35,7 @@ import { PageSizeSelectComponent } from './dynamic-listing/page-size-select.comp
     HasPermissionDirective,
     PageSizeSelectComponent,
     TimeFieldInputComponent,
+    PhoneFieldInputComponent,
   ],
   exports: [
     GlobalFilterComponent,

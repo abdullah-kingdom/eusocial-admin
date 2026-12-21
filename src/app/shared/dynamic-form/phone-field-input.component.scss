@@ -1,0 +1,176 @@
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.phone-field {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid #d4d4d8;
+  border-radius: 0.75rem;
+  background: #fff;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.phone-field:focus-within,
+.phone-field--open {
+  border-color: #ea580c;
+  box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.18);
+}
+
+.phone-field--disabled {
+  opacity: 0.7;
+  background: #f8fafc;
+}
+
+.phone-field__country {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 46%;
+  padding: 0 0.7rem 0 0.85rem;
+  border: 0;
+  background: transparent;
+  // color: #ea580c;
+  cursor: pointer;
+}
+
+.phone-field__country:disabled {
+  cursor: default;
+}
+
+.phone-field__flag {
+  display: block;
+  width: 1.25rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+  object-fit: cover;
+  border-radius: 0.15rem;
+  box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08);
+}
+
+.phone-field__flag--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 1.25rem;
+  padding: 0 0.15rem;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 0.9rem;
+}
+
+.phone-field__dial {
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.phone-field__chevron {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: #94a3b8;
+}
+
+.phone-field__divider {
+  width: 1px;
+  margin: 0.55rem 0;
+  background: #e5e7eb;
+}
+
+.phone-field__number {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  padding: 0.7rem 0.9rem;
+  border: 0;
+  background: transparent;
+  color: #111827;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.4;
+  outline: none;
+}
+
+.phone-field__number::placeholder {
+  color: #c4c4c4;
+}
+
+.phone-field__number:disabled {
+  cursor: default;
+}
+
+.phone-field__list {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  z-index: 40;
+  width: min(100%, 22rem);
+  max-width: calc(100vw - 2rem);
+  max-height: min(16.5rem, 50vh);
+  margin: 0;
+  padding: 0.35rem 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid #ececf1;
+  border-radius: 0.75rem;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+.phone-field__option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.85rem;
+  border: 0;
+  background: transparent;
+  color: #111827;
+  text-align: left;
+  cursor: pointer;
+}
+
+.phone-field__option:hover,
+.phone-field__option--selected {
+  background: #f8f7ff;
+}
+
+.phone-field__option-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+
+.phone-field__option-dial {
+  flex: 0 0 auto;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .phone-field__country {
+    max-width: 52%;
+    padding-left: 0.7rem;
+    padding-right: 0.5rem;
+  }
+
+  .phone-field__list {
+    width: 100%;
+  }
+}

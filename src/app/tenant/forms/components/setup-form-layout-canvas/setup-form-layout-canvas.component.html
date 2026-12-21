@@ -261,6 +261,7 @@
                         [selectedFieldIds]="selectedFieldIds"
                         [interactionsDisabled]="interactionsDisabled"
                         [widthAwareLayout]="true"
+                        [setupPhonePreview]="true"
                         (dropped)="onRowDrop(section.id, row.id, $event)"
                         (selectField)="selectField.emit($event)"
                         (toggleFieldSelection)="toggleFieldSelection.emit($event)"

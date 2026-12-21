@@ -1,0 +1,86 @@
+<div
+  class="phone-field"
+  [class.phone-field--open]="dropdownOpen"
+  [class.phone-field--disabled]="disabled"
+>
+  <button
+    type="button"
+    class="phone-field__country"
+    [id]="inputId + '-country'"
+    [disabled]="disabled"
+    [attr.aria-expanded]="dropdownOpen"
+    aria-haspopup="listbox"
+    [attr.aria-controls]="inputId + '-list'"
+    [attr.aria-label]="'Country code ' + selectedCountry.name + ' +' + selectedCountry.dialCode"
+    (click)="toggleDropdown($event)"
+  >
+    @if (!flagFailed) {
+      <img
+        class="phone-field__flag"
+        [src]="flagUrl"
+        [alt]="selectedCountry.name"
+        width="20"
+        height="15"
+        (error)="onFlagError()"
+      />
+    } @else {
+      <span class="phone-field__flag phone-field__flag--fallback">{{ selectedCountry.iso }}</span>
+    }
+    <span class="phone-field__dial">+{{ selectedCountry.dialCode }}</span>
+    <svg class="phone-field__chevron" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+      <path
+        fill-rule="evenodd"
+        d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z"
+        clip-rule="evenodd"
+      />
+    </svg>
+  </button>
+
+  <span class="phone-field__divider" aria-hidden="true"></span>
+
+  <input
+    class="phone-field__number"
+    type="tel"
+    inputmode="tel"
+    autocomplete="tel-national"
+    [id]="inputId"
+    [value]="nationalNumber"
+    [placeholder]="placeholder"
+    [disabled]="disabled"
+    [required]="required"
+    [attr.aria-required]="required || null"
+    (input)="onNationalInput($event)"
+  />
+
+  @if (dropdownOpen) {
+    <ul
+      class="phone-field__list"
+      [id]="inputId + '-list'"
+      role="listbox"
+      [attr.aria-labelledby]="inputId + '-country'"
+    >
+      @for (country of countries; track country.iso) {
+        <li role="presentation">
+          <button
+            type="button"
+            class="phone-field__option"
+            role="option"
+            [class.phone-field__option--selected]="country.iso === selectedCountry.iso"
+            [attr.aria-selected]="country.iso === selectedCountry.iso"
+            (click)="selectCountry(country, $event)"
+          >
+            <img
+              class="phone-field__flag"
+              [src]="'https://flagcdn.com/w40/' + country.iso.toLowerCase() + '.png'"
+              [alt]=""
+              width="20"
+              height="15"
+            />
+            <span class="phone-field__option-name">{{ country.name }}</span>
+            <span class="phone-field__option-dial">+{{ country.dialCode }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</div>

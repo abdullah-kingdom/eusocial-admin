@@ -12,6 +12,8 @@ import { DropdownOverlayService } from '../directives/dropdown-panel/dropdown-ov
 import { DropdownPanelDirective } from '../directives/dropdown-panel/dropdown-panel.directive';
 import { FlatpickrDirective } from '../directives/flatpickr/flatpickr.directive';
 import { DynamicFormComponent } from './dynamic-form.component';
+import { PhoneFieldInputComponent } from './phone-field-input.component';
+import { TimeFieldInputComponent } from './time-field-input.component';
 
 describe('DynamicFormComponent image width (Setup modules)', () => {
   let fixture: ComponentFixture<DynamicFormComponent>;
@@ -30,7 +32,13 @@ describe('DynamicFormComponent image width (Setup modules)', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DynamicFormComponent, DropdownPanelDirective],
-      imports: [CommonModule, ReactiveFormsModule, FlatpickrDirective],
+      imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        FlatpickrDirective,
+        PhoneFieldInputComponent,
+        TimeFieldInputComponent,
+      ],
       providers: [
         {
           provide: DropdownOverlayService,

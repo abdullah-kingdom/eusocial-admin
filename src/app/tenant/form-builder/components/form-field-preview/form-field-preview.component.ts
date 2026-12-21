@@ -31,6 +31,7 @@ import {
   normalizeRangeTimeFormat,
 } from '../../../../shared/dynamic-form/range-field.utils';
 import { TimeFieldInputComponent } from '../../../../shared/dynamic-form/time-field-input.component';
+import { PhoneFieldInputComponent } from '../../../../shared/dynamic-form/phone-field-input.component';
 import {
   getDefaultUnitCode,
   getUnitSymbol,
@@ -45,7 +46,7 @@ import { resolveImageDisplayUrl } from '../../utils/image-field.utils';
 @Component({
   selector: 'app-form-field-preview',
   standalone: true,
-  imports: [CommonModule, FormsModule, TimeFieldInputComponent],
+  imports: [CommonModule, FormsModule, TimeFieldInputComponent, PhoneFieldInputComponent],
   templateUrl: './form-field-preview.component.html',
   host: {
     class: 'block min-w-0 pointer-events-none select-none',
@@ -59,6 +60,11 @@ export class FormFieldPreviewComponent implements OnChanges {
    * setup modules and other hosts stay unchanged.
    */
   @Input() formTemplateBuildUi = false;
+  /**
+   * Setup Module Form Builder only. When true, Phone Number fields render the
+   * international country-code control instead of a numeric input.
+   */
+  @Input() setupPhonePreview = false;
 
   displayOptions: FieldOption[] = [];
   loadingOptions = false;
@@ -117,6 +123,19 @@ export class FormFieldPreviewComponent implements OnChanges {
 
   get previewValue(): unknown {
     return this.field?.defaultValue ?? this.field?.value ?? '';
+  }
+
+  get showSetupPhonePreview(): boolean {
+    return (
+      this.setupPhonePreview &&
+      this.fieldType === 'number' &&
+      isPhoneNumberField(this.field)
+    );
+  }
+
+  get phonePreviewPlaceholder(): string {
+    const placeholder = String(this.field?.placeholder ?? '').trim();
+    return placeholder || '7700 900123';
   }
 
   get rangePlaceholderFrom(): string {

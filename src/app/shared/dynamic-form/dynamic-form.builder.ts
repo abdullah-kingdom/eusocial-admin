@@ -15,7 +15,11 @@ import {
 import {
   getFieldCharacterLimit,
 } from './character-limit.utils';
-import { allowsDecimalPoint, integerNumberValidator } from './number-field.utils';
+import {
+  allowsDecimalPoint,
+  integerNumberValidator,
+  isPhoneNumberField,
+} from './number-field.utils';
 import { emailFieldPatternValidator } from './email-field.utils';
 import {
   createEmptyRangeValue,
@@ -199,7 +203,7 @@ export function isMultiSelectField(field: DynamicField): boolean {
 
 export function getFieldValidators(
   field: DynamicField,
-  options?: { required?: boolean; visible?: boolean }
+  options?: { required?: boolean; visible?: boolean; internationalPhone?: boolean }
 ) {
   const validators = [];
   const required = options?.required ?? !!field.required;
@@ -243,7 +247,11 @@ export function getFieldValidators(
     validators.push(emailFieldPatternValidator);
   }
 
-  if (field.type === 'number' && !allowsDecimalPoint(field)) {
+  if (
+    field.type === 'number' &&
+    !allowsDecimalPoint(field) &&
+    !(options?.internationalPhone && isPhoneNumberField(field))
+  ) {
     validators.push(integerNumberValidator());
   }
 
@@ -355,7 +363,7 @@ export function getRepeaterChildSeedValue(field: DynamicField): unknown {
 export function buildRepeaterFormGroup(
   fb: FormBuilder,
   field: DynamicField,
-  options?: { required?: boolean; visible?: boolean },
+  options?: { required?: boolean; visible?: boolean; internationalPhone?: boolean },
 ): FormGroup {
   const answerMap = normalizeRepeaterAnswerMap(
     isRepeaterAnswerMap(field.value)
@@ -394,6 +402,7 @@ export function syncRepeaterFormGroup(
   options?: {
     required?: boolean;
     visible?: boolean;
+    internationalPhone?: boolean;
     /** Extra answer map used when seeding (e.g. draft values still on the field). */
     savedAnswers?: unknown;
   },
@@ -401,6 +410,7 @@ export function syncRepeaterFormGroup(
   const validators = getFieldValidators(field, {
     required: options?.required,
     visible: options?.visible,
+    internationalPhone: options?.internationalPhone,
   });
   const saved = normalizeRepeaterAnswerMap(
     options?.savedAnswers ??
@@ -458,14 +468,15 @@ export function syncRepeaterFormGroup(
 export function buildDynamicFormGroupConfig(
   fb: FormBuilder,
   sortedFields: DynamicField[],
-  options?: { expandRepeaters?: boolean },
+  options?: { expandRepeaters?: boolean; internationalPhone?: boolean },
 ): Record<string, FormControl | FormGroup | unknown[]> {
   const groupConfig: Record<string, FormControl | FormGroup | unknown[]> = {};
   const expandRepeaters = options?.expandRepeaters !== false;
+  const validatorOptions = { internationalPhone: options?.internationalPhone };
 
   for (const field of sortedFields) {
     if (expandRepeaters && isRuntimeRepeaterField(field)) {
-      groupConfig[field.name] = buildRepeaterFormGroup(fb, field);
+      groupConfig[field.name] = buildRepeaterFormGroup(fb, field, validatorOptions);
       continue;
     }
 
@@ -477,14 +488,14 @@ export function buildDynamicFormGroupConfig(
     if (isMultiSelectField(field)) {
       groupConfig[field.name] = [
         getInitialFieldValue(field),
-        getFieldValidators(field),
+        getFieldValidators(field, validatorOptions),
       ];
       continue;
     }
 
     groupConfig[field.name] = [
       getInitialFieldValue(field),
-      getFieldValidators(field),
+      getFieldValidators(field, validatorOptions),
     ];
   }
 

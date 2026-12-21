@@ -85,16 +85,27 @@
                       />
                     }
                     @case ('number') {
-                      <input
-                        class="dynamic-control"
-                        [class.dynamic-control--no-spin]="isPhoneNumberField(field)"
-                        type="number"
-                        [id]="field.id + '__' + item.id"
-                        [formControlName]="item.id"
-                        [placeholder]="field.placeholder ?? ''"
-                        [attr.step]="getNumberStep(field)"
-                        (input)="onNumberInput($event, field, item.id)"
-                      />
+                      @if (useSetupPhoneInput(field)) {
+                        <app-phone-field-input
+                          [inputId]="field.id + '__' + item.id"
+                          [value]="getPhoneFieldValue(field, item.id)"
+                          [disabled]="isFieldDisabled(field)"
+                          [required]="isFieldRequired(field)"
+                          [placeholder]="getPhonePlaceholder(field)"
+                          (valueChange)="onPhoneValueChange($event, field, item.id)"
+                        ></app-phone-field-input>
+                      } @else {
+                        <input
+                          class="dynamic-control"
+                          [class.dynamic-control--no-spin]="isPhoneNumberField(field)"
+                          type="number"
+                          [id]="field.id + '__' + item.id"
+                          [formControlName]="item.id"
+                          [placeholder]="field.placeholder ?? ''"
+                          [attr.step]="getNumberStep(field)"
+                          (input)="onNumberInput($event, field, item.id)"
+                        />
+                      }
                     }
                     @case ('textarea') {
                       <textarea
@@ -295,16 +306,27 @@
             }
 
             @case ('number') {
-              <input
-                class="dynamic-control"
-                [class.dynamic-control--no-spin]="isPhoneNumberField(field)"
-                type="number"
-                [id]="field.id"
-                [formControlName]="field.name"
-                [placeholder]=" isPhoneNumberField(field) ? '+1 (000) 000-0000' : field.placeholder ?? ''"
-                [attr.step]="getNumberStep(field)"
-                (input)="onNumberInput($event, field)"
-              />
+              @if (useSetupPhoneInput(field)) {
+                <app-phone-field-input
+                  [inputId]="field.id"
+                  [value]="getPhoneFieldValue(field)"
+                  [disabled]="isFieldDisabled(field)"
+                  [required]="isFieldRequired(field)"
+                  [placeholder]="getPhonePlaceholder(field)"
+                  (valueChange)="onPhoneValueChange($event, field)"
+                ></app-phone-field-input>
+              } @else {
+                <input
+                  class="dynamic-control"
+                  [class.dynamic-control--no-spin]="isPhoneNumberField(field)"
+                  type="number"
+                  [id]="field.id"
+                  [formControlName]="field.name"
+                  [placeholder]=" isPhoneNumberField(field) ? '+1 (000) 000-0000' : field.placeholder ?? ''"
+                  [attr.step]="getNumberStep(field)"
+                  (input)="onNumberInput($event, field)"
+                />
+              }
             }
 
             @case ('rating') {
