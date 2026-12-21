@@ -375,6 +375,11 @@ export class SetupFormLayoutCanvasComponent {
     if (event.previousContainer === event.container) {
       return;
     }
+    // Same-row canvas → empty column space is not a move or palette insert.
+    // Treating it as a cross-list drop re-inserts the existing field (same id).
+    if (String(event.previousContainer.id) === this.rowCanvasListId(sectionId, rowId)) {
+      return;
+    }
     if (this.insertModuleBlockIfDropped(sectionId, rowId, event)) {
       return;
     }
