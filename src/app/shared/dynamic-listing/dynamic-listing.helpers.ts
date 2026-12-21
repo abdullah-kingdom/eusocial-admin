@@ -676,7 +676,12 @@ export function pruneFiltersByAllowedKeys(
 ): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(filters).filter(
-      ([key, value]) => allowedKeys.has(key) && value !== undefined && value !== null && value !== '',
+      ([key, value]) =>
+        allowedKeys.has(key) &&
+        value !== undefined &&
+        value !== null &&
+        value !== '' &&
+        !(Array.isArray(value) && value.length === 0),
     ),
   );
 }

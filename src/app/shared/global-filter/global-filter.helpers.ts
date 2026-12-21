@@ -239,11 +239,18 @@ export function toggleCheckboxFilterValue(
 ): GlobalFilterValue {
   const value = getOptionValue(option);
   const existing = Array.isArray(filters[fieldKey]) ? [...(filters[fieldKey] as unknown[])] : [];
+  const nextValues = checked
+    ? [...existing, value]
+    : existing.filter((item) => item !== value);
 
-  return {
-    ...filters,
-    [fieldKey]: checked ? [...existing, value] : existing.filter((item) => item !== value),
-  };
+  const next = { ...filters };
+  if (nextValues.length) {
+    next[fieldKey] = nextValues;
+  } else {
+    delete next[fieldKey];
+  }
+
+  return next;
 }
 
 export function isCheckboxOptionSelected(
