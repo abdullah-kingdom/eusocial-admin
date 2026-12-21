@@ -7,10 +7,14 @@ import {
 } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { catchError, Observable, throwError } from 'rxjs';
-import { Injectable } from '@angular/core';
+import { Injectable, NgZone } from '@angular/core';
 import { ToastrService } from 'ngx-toastr';
 import { environment } from '../../environments/environment';
 import { PortalService } from '../services/portal.service';
+import { TenantSessionService } from '../services/tenant-session.service';
+
+const TENANT_SESSION_EXPIRED_MESSAGE = 'User not authenticated for this tenant';
+const TENANT_SESSION_EXPIRED_TOAST = 'Session is expired please login again';
 
 @Injectable()
 export class TenantAuthInterceptor implements HttpInterceptor {
@@ -19,6 +23,8 @@ export class TenantAuthInterceptor implements HttpInterceptor {
     private portal: PortalService,
     private router: Router,
     private toastr: ToastrService,
+    private session: TenantSessionService,
+    private ngZone: NgZone,
   ) {}
 
   private isLoggingOut = false;
@@ -42,6 +48,11 @@ export class TenantAuthInterceptor implements HttpInterceptor {
 
     const isLoginRequest = /\/login(\?|$)/.test(req.url);
 
+    // A newly stored token means the user signed in again after expiry.
+    if (token) {
+      this.isLoggingOut = false;
+    }
+
     const headers: Record<string, string> = {};
 
     if (tenantSlug) {
@@ -60,24 +71,16 @@ export class TenantAuthInterceptor implements HttpInterceptor {
     return next.handle(authReq).pipe(
       catchError((error: HttpErrorResponse) => {
 
-        const message = error?.error?.message || '';
-
-        if (token && !isLoginRequest) {
+        if (!isLoginRequest && this.isTenantSessionExpiredError(error)) {
+          this.forceLogout(TENANT_SESSION_EXPIRED_TOAST);
+        } else if (token && !isLoginRequest) {
 
           if (error.status === 401) {
             this.forceLogout('Session expired');
           }
 
           else if (error.status === 403) {
-
-            if (
-              message.toLowerCase().includes('tenant') ||
-              message.toLowerCase().includes('authenticated')
-            ) {
-              this.forceLogout('Session invalid for this tenant');
-            } else {
-              this.toastr.error('You do not have permission');
-            }
+            this.toastr.error('You do not have permission');
           }
         }
 
@@ -86,18 +89,61 @@ export class TenantAuthInterceptor implements HttpInterceptor {
     );
   }
 
+  private isTenantSessionExpiredError(error: HttpErrorResponse): boolean {
+    if (error.status !== 403) {
+      return false;
+    }
+
+    return (
+      this.readErrorMessage(error).trim().toLowerCase() ===
+      TENANT_SESSION_EXPIRED_MESSAGE.toLowerCase()
+    );
+  }
+
+  private readErrorMessage(error: HttpErrorResponse): string {
+    const body = error?.error;
+
+    if (typeof body === 'string') {
+      const trimmed = body.trim();
+      if (trimmed.startsWith('{')) {
+        try {
+          return this.stringifyMessage(JSON.parse(trimmed)?.message);
+        } catch {
+          return trimmed;
+        }
+      }
+      return trimmed;
+    }
+
+    if (body && typeof body === 'object') {
+      return this.stringifyMessage((body as { message?: unknown }).message);
+    }
+
+    return '';
+  }
+
+  private stringifyMessage(message: unknown): string {
+    if (typeof message === 'string') {
+      return message;
+    }
+    if (Array.isArray(message)) {
+      return message.filter((item) => typeof item === 'string').join(' ');
+    }
+    return '';
+  }
+
   private forceLogout(msg: string) {
 
     if (this.isLoggingOut) return;
 
     this.isLoggingOut = true;
 
-    localStorage.removeItem('tenant_token');
-    localStorage.removeItem('tenant_slug');
-    localStorage.removeItem('tenant_user');
+    this.session.clear();
 
     this.toastr.error(msg);
 
-    this.router.navigate(['/login']);
+    this.ngZone.run(() => {
+      void this.router.navigate(['/login'], { replaceUrl: true });
+    });
   }
 }
