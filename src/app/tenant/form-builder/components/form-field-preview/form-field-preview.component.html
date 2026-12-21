@@ -53,8 +53,16 @@
   [class]="controlClass"
 />
 
+<app-phone-field-input
+  *ngIf="showSetupPhonePreview"
+  [inputId]="field.id + '-preview-phone'"
+  [value]="previewValue"
+  [disabled]="true"
+  [placeholder]="phonePreviewPlaceholder"
+></app-phone-field-input>
+
 <input
-  *ngIf="fieldType === 'number'"
+  *ngIf="fieldType === 'number' && !showSetupPhonePreview"
   type="number"
   [placeholder]="field.placeholder"
   [value]="previewValue"

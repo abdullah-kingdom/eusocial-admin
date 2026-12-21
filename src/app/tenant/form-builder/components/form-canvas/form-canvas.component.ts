@@ -51,6 +51,8 @@ export class FormCanvasComponent {
    * preview controls). Setup modules and other hosts leave this false.
    */
   @Input() formTemplateBuildUi = false;
+  /** Setup Module Form Builder: show the international Phone Number preview. */
+  @Input() setupPhonePreview = false;
   /**
    * Form Template Build rows: lay fields out in one horizontal band using each
    * field's 12-col `width` (Width in row). Other hosts keep the default 2-col grid.

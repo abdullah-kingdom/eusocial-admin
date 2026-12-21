@@ -948,6 +948,48 @@ export class DynamicFormComponent implements OnDestroy {
     return isPhoneNumberField(field);
   }
 
+  /** Setup Module Phone Number fields use the international country + number control. */
+  useSetupPhoneInput(field: DynamicField): boolean {
+    return this.honorFieldWidth() && field.type === 'number' && isPhoneNumberField(field);
+  }
+
+  getPhoneFieldValue(field: DynamicField, instanceId?: string): unknown {
+    const control = instanceId
+      ? this.getRepeaterInstanceControl(field, instanceId)
+      : this.form?.get(field.name);
+    return control?.value ?? null;
+  }
+
+  getPhonePlaceholder(field: DynamicField): string {
+    const placeholder = String(field.placeholder ?? '').trim();
+    return placeholder || '7700 900123';
+  }
+
+  onPhoneValueChange(
+    nextValue: string | null,
+    field: DynamicField,
+    instanceId?: string,
+  ): void {
+    if (this.isFieldDisabled(field)) {
+      return;
+    }
+
+    const control = instanceId
+      ? this.getRepeaterInstanceControl(field, instanceId)
+      : this.form?.get(field.name);
+    if (!control || control.disabled) {
+      return;
+    }
+
+    if (control.value !== nextValue) {
+      control.setValue(nextValue);
+      control.markAsDirty();
+      control.markAsTouched();
+    }
+    this.emitNormalizedValue();
+    this.cdr.markForCheck();
+  }
+
   getMaxRating(field: DynamicField): number {
     return normalizeMaxRating(field.maxRating);
   }
@@ -1993,6 +2035,7 @@ export class DynamicFormComponent implements OnDestroy {
       this.form = this.fb.group(
         buildDynamicFormGroupConfig(this.fb, sorted, {
           expandRepeaters: !this.typeformMode(),
+          internationalPhone: this.honorFieldWidth(),
         }),
       );
       this.patchPreservedValuesByFieldId(preservedValues, sorted);
@@ -2053,6 +2096,7 @@ export class DynamicFormComponent implements OnDestroy {
       const didChange = syncRepeaterFormGroup(group, field, selectedIds, {
         required: effect?.required ?? !!field.required,
         visible: effect?.visible ?? field.isShow !== false,
+        internationalPhone: this.honorFieldWidth(),
         savedAnswers: isRepeaterAnswerMap(field.value)
           ? field.value
           : isRepeaterAnswerMap(field.defaultValue)
@@ -2359,6 +2403,7 @@ export class DynamicFormComponent implements OnDestroy {
             {
               required: effect.required,
               visible: effect.visible,
+              internationalPhone: this.honorFieldWidth(),
               savedAnswers: control.value,
             },
           );
@@ -2367,6 +2412,7 @@ export class DynamicFormComponent implements OnDestroy {
             getFieldValidators(field, {
               required: effect.required,
               visible: effect.visible,
+              internationalPhone: this.honorFieldWidth(),
             }),
           );
           control.updateValueAndValidity({ emitEvent: false });

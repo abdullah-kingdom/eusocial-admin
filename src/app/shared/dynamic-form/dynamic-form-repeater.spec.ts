@@ -4,6 +4,8 @@ import { of } from 'rxjs';
 import { ToastrService } from 'ngx-toastr';
 import { CommonModule } from '@angular/common';
 import { DynamicFormComponent } from './dynamic-form.component';
+import { PhoneFieldInputComponent } from './phone-field-input.component';
+import { TimeFieldInputComponent } from './time-field-input.component';
 import { DynamicField } from '../../interfaces/dynamic-field';
 import { DropdownOverlayService } from '../directives/dropdown-panel/dropdown-overlay.service';
 import { LocationCacheService } from '../../services/location-cache.service';
@@ -50,7 +52,13 @@ describe('DynamicFormComponent repeater runtime', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [DynamicFormComponent, DropdownPanelDirective],
-      imports: [CommonModule, ReactiveFormsModule, FlatpickrDirective],
+      imports: [
+        CommonModule,
+        ReactiveFormsModule,
+        FlatpickrDirective,
+        PhoneFieldInputComponent,
+        TimeFieldInputComponent,
+      ],
       providers: [
         {
           provide: DropdownOverlayService,
