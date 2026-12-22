@@ -172,9 +172,8 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
             type: 'select',
             label: 'Time zone',
             config: {
-              // GET /api/timezones — same source as tenant/profile timezone pickers.
               optionSource: {
-                type: 'api',
+                type: 'dynamic',
                 endpoint: 'timezones',
                 response: {
                   labelKey: 'label',
@@ -182,6 +181,15 @@ export const USER_MODULE_FIELD_GROUPS: SetupModuleFieldGroup[] = [
                   dataPath: 'data',
                 },
               },
+              // optionSource: {
+              //   type: 'api',
+              //   endpoint: 'timezones',
+              //   response: {
+              //     labelKey: 'label',
+              //     valueKey: 'name',
+              //     dataPath: 'data',
+              //   },
+              // },
               options: [],
             },
           },
