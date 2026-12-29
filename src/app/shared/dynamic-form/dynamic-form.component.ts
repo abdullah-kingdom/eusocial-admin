@@ -232,6 +232,8 @@ export class DynamicFormComponent implements OnDestroy {
    * (1/3, 1/2, or full) for every field type. Left off everywhere else.
    */
   readonly honorFieldWidth = input(false);
+  /** Employee Form Template and its Preview: use saved widths for Long Text Area and Image. */
+  readonly respectTextareaAndImageWidth = input(false);
   readonly valueChange = output<DynamicFormValue>();
 
   /**
@@ -1961,9 +1963,9 @@ export class DynamicFormComponent implements OnDestroy {
     }
 
     return (
-      field.type === 'image' ||
+      (!this.respectTextareaAndImageWidth() && field.type === 'image') ||
       field.type === 'signature' ||
-      field.type === 'textarea' ||
+      (!this.respectTextareaAndImageWidth() && field.type === 'textarea') ||
       field.type === 'range' ||
       field.label === 'Availability Days' ||
       // Repeater instances wrap across the row; keep the parent shell full-width.
