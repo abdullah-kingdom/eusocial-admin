@@ -13,7 +13,6 @@ import {
   normalizeFieldOrder,
   sanitizeField,
   supportsPlaceholderAutoGeneration,
-  toFieldName,
 } from './form-field.factory';
 
 export function buildUniqueFieldName(
@@ -82,13 +81,12 @@ export function duplicateFormField(
   }
 
   const duplicateLabel = `${field.label} Copy`;
-  const duplicateName = buildUniqueFieldName(toFieldName(duplicateLabel), schema);
 
   const clone = createFieldFromTemplate({
     ...field,
     id: generateFieldId(),
     label: duplicateLabel,
-    name: duplicateName,
+    name: undefined,
     options: (field.options || []).map(option =>
       typeof option === 'string' || typeof option === 'number'
         ? option
@@ -99,6 +97,9 @@ export function duplicateFormField(
     validations: field.validations ? { ...field.validations } : {},
     referenceImages: (field.referenceImages || []).map(image => ({ ...image })),
   });
+  // A duplicate is a new custom field: its name is its new unique id, even
+  // when the source is a reserved Setup system field.
+  clone.name = clone.id;
 
   return {
     schema: normalizeFieldOrder([

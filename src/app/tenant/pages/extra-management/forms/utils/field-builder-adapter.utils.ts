@@ -24,7 +24,6 @@ import { FormField, FieldOption } from '../../../../form-builder/models/form-fie
 import {
   cloneOptionSource,
   createFieldFromTemplate,
-  toFieldName,
 } from '../../../../form-builder/utils/form-field.factory';
 import { isCurrentUserDefaultValue } from '../../../../form-builder/utils/field-default-value.utils';
 import {
@@ -198,11 +197,15 @@ export function mapBuilderFieldToConfig(
     ? mapDynamicOptionsForTemplateDisplay(field.options)
     : mapStaticOptionsForTemplatePersist(field.options);
 
+  const id =
+    options.preserveId !== false && field.id ? field.id : createId('field');
+
   return {
-    id: options.preserveId !== false && field.id ? field.id : createId('field'),
+    id,
     type,
     label: (field.label || 'Untitled Field').trim(),
-    name: toFieldName(field.label || field.name || 'field'),
+    // Form Template fields are custom fields: name = the field's unique id.
+    name: id,
     placeholder: field.placeholder?.trim() || undefined,
     required: !!field.required,
     readonly: field.isReadonly || undefined,

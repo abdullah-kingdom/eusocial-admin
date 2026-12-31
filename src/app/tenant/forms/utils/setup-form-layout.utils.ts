@@ -3,6 +3,7 @@ import {
   cloneOptionSource,
   createFieldFromTemplate,
   generateFieldId,
+  isReservedSetupField,
   toFieldName,
 } from '../../form-builder/utils/form-field.factory';
 import { createOptionId } from '../../form-builder/utils/field-options.utils';
@@ -224,9 +225,11 @@ export function hydrateSetupSections(
 }
 
 /**
- * Resolve a unique Setup field `name` from the label.
- * Syncs name when the label changes or the current name is missing/colliding;
- * otherwise keeps the existing name so Dynamic Options edits do not rename fields.
+ * Resolve a Setup field `name` on settings edits.
+ * Reserved system/default fields keep their fixed name. Custom fields get
+ * `name = id` when the name would be regenerated (label changed, missing or
+ * colliding); otherwise the existing name is kept so Dynamic Options edits
+ * and existing saved custom fields are not renamed.
  */
 export function resolveSetupFieldName(
   updated: FormField,
@@ -234,7 +237,14 @@ export function resolveSetupFieldName(
   siblings: FormField[],
 ): string {
   const existingName = String(updated.name ?? '').trim();
-  const desiredBase = toFieldName(updated.label);
+  const previousName = String(previous?.name ?? '').trim();
+  if (
+    isReservedSetupField(updated, existingName || previousName) ||
+    (previous && isReservedSetupField(previous, previousName))
+  ) {
+    return existingName || previousName || toFieldName(updated.label);
+  }
+  const desiredBase = String(updated.id ?? '').trim();
   const labelChanged =
     !!previous &&
     String(previous.label ?? '').trim() !== String(updated.label ?? '').trim();
@@ -389,11 +399,11 @@ export function duplicateSetupSection(
     name,
     rows: source.rows.map((row) => ({
       id: createSetupRowId(),
-      fields: row.fields.map((field) => ({
-        ...field,
-        id: generateFieldId(),
-        name: `${field.name || field.type}_copy`,
-      })),
+      fields: row.fields.map((field) => {
+        const id = generateFieldId();
+        // The copy is a new custom field: its name is its new unique id.
+        return { ...field, id, name: id };
+      }),
     })),
   };
 
@@ -431,10 +441,7 @@ export function cloneSetupFieldForDuplicate(
   field: FormField,
   existingFields: FormField[],
 ): FormField {
-  const baseName = `${field.name || field.type || 'field'}_copy`;
-  const uniqueName = buildUniqueFieldName(baseName, existingFields);
-
-  // sanitizeField derives `name` from label; set the unique name after.
+  // The clone is a new custom field: its name is its new unique id.
   const clone = createFieldFromTemplate({
     ...field,
     id: generateFieldId(),
@@ -456,7 +463,7 @@ export function cloneSetupFieldForDuplicate(
       ? JSON.parse(JSON.stringify(field.repeaterConfig))
       : field.repeaterConfig,
   });
-  clone.name = uniqueName;
+  clone.name = clone.id;
   return clone;
 }
 
