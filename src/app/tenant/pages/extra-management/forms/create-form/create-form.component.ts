@@ -295,6 +295,18 @@ export class CreateFormComponent implements OnInit, CreateFormCanDeactivate {
   readonly reportUsersDisabled = computed(() => this.meta().reportJobPosition.length > 0);
 
   readonly formName = signal('');
+  private readonly formNameErrorRequested = signal(false);
+  readonly showFormNameError = computed(
+    () => this.formNameErrorRequested() && this.formName().trim().length === 0,
+  );
+
+  onFormNameChange(value: string): void {
+    this.formName.set(value);
+    if (this.formName().trim().length > 0) {
+      this.formNameErrorRequested.set(false);
+    }
+  }
+
   readonly sections = signal<FormSection[]>([]);
 
   // ── Edit Mode State ───────────────────────────────────────────
@@ -987,7 +999,27 @@ export class CreateFormComponent implements OnInit, CreateFormCanDeactivate {
     return true;
   }
 
+  private requestFormNameErrorIfBlocked(stepNum: number): void {
+    if (
+      stepNum > this.currentStep() &&
+      !this.canNavigateToStep(stepNum) &&
+      this.formName().trim().length === 0
+    ) {
+      this.formNameErrorRequested.set(true);
+    }
+  }
+
+  /** Disabled step buttons do not emit clicks; pointer events still fire. */
+  onStepPointerUp(event: PointerEvent, stepNum: number): void {
+    if (event.button === 0) {
+      this.requestFormNameErrorIfBlocked(stepNum);
+    }
+  }
+
   nextStep(): void {
+    if (this.currentStep() < this.totalSteps && !this.canProceed()) {
+      this.requestFormNameErrorIfBlocked(this.currentStep() + 1);
+    }
     if (this.currentStep() < this.totalSteps && this.canProceed()) {
       this.showBuilderPalette();
       this.currentStep.update((s) => s + 1);
@@ -1022,6 +1054,7 @@ export class CreateFormComponent implements OnInit, CreateFormCanDeactivate {
 
   goToStep(stepNum: number): void {
     if (!this.canNavigateToStep(stepNum) || stepNum === this.currentStep()) {
+      this.requestFormNameErrorIfBlocked(stepNum);
       return;
     }
     this.showBuilderPalette();
