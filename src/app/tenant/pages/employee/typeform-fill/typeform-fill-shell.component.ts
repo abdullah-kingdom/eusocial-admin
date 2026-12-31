@@ -320,7 +320,17 @@ export class TypeformFillShellComponent implements AfterViewInit, OnDestroy {
     }
 
     const name = typeof field.name === 'string' ? field.name.trim() : '';
-    if (name && !/^(field|q|question)\d*$/i.test(name) && name.length <= 24) {
+    // Builder fields may store their generated id as `name`; show the label instead.
+    const idLikeName =
+      !!name &&
+      (name === String(field.id ?? '').trim() ||
+        /^(fld|field)_\d+_[a-z0-9]+$/i.test(name));
+    if (
+      name &&
+      !idLikeName &&
+      !/^(field|q|question)\d*$/i.test(name) &&
+      name.length <= 24
+    ) {
       return name.replace(/[_-]+/g, ' ').toUpperCase();
     }
 

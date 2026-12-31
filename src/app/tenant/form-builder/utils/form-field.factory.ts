@@ -48,6 +48,72 @@ export function buildPlaceholderFromLabel(label: string | null | undefined): str
   return trimmedLabel ? `Enter ${trimmedLabel}` : '';
 }
 
+/**
+ * Setup User / Item / Vendor default and system fields are detected and mapped
+ * by their fixed names (e.g. `password`, `email`, `jobPosition`). They must keep
+ * those names; only user-created builder fields get `name = id`.
+ */
+const RESERVED_SETUP_FIELD_NAMES: ReadonlySet<string> = new Set([
+  'name',
+  'email',
+  'password',
+  'username',
+  'phone_number',
+  'phonenumber',
+  'address',
+  'role',
+  'job_position',
+  'jobposition',
+  'location',
+  'availability_days',
+  'availabilitydays',
+  'department',
+  'item_name',
+  'item_no',
+  'size',
+  'cost',
+  'data_enter',
+  'par',
+  'vendor_id',
+  'reporting_group',
+  'image_upload',
+  'vendor_name',
+  'country_id',
+  'state_id',
+  'city_id',
+  'min_order',
+  'order_deadline_days',
+  'instructions',
+  'postal_code',
+  'postalcode',
+  'latitude',
+  'longitude',
+  'is_active',
+  'active',
+  'category',
+  'category_id',
+  'last_active',
+]);
+
+export function isReservedSetupField(
+  field: Partial<FormField>,
+  name: string | null | undefined = field.name,
+): boolean {
+  const record = field as Record<string, unknown>;
+  const mappingKey = String(
+    field.systemMappingKey ?? record['system_mapping_key'] ?? '',
+  ).trim();
+  const fieldKey = String(field.fieldKey ?? record['field_key'] ?? '').trim();
+  if (mappingKey || fieldKey) {
+    return true;
+  }
+  if (record['isSystemField'] === true || record['is_system_field'] === true) {
+    return true;
+  }
+  const normalizedName = String(name ?? '').trim().toLowerCase();
+  return !!normalizedName && RESERVED_SETUP_FIELD_NAMES.has(normalizedName);
+}
+
 export function toFieldName(label: string | null | undefined): string {
   const normalizedLabel = String(label ?? 'field');
   const fieldName = normalizedLabel
@@ -201,12 +267,21 @@ export function sanitizeField(
   const imageConfig =
     type === 'image' ? sanitizeImageFieldConfig(field) : null;
 
+  // Keep an existing stored name instead of regenerating it from the label.
+  // Only a missing name is generated: the field id for custom fields, the
+  // label slug (previous behaviour) for reserved Setup system/default fields.
+  const id = readFieldIdentifier(field);
+  const storedName = typeof field.name === 'string' ? field.name.trim() : '';
+  const name =
+    storedName ||
+    (isReservedSetupField(field, '') ? toFieldName(label) : id);
+
   return {
-    id: readFieldIdentifier(field),
+    id,
     type,
     fieldTypeName,
     label,
-    name: toFieldName(label),
+    name,
     placeholder: field.placeholder || '',
     required: readRequired(field),
     isShow: readBooleanFlag(field, 'isShow', 'is_show', true),

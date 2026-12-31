@@ -2194,12 +2194,15 @@ export class CreateFormComponent implements OnInit, CreateFormCanDeactivate {
       ...createCustomSection(name),
       rows: section.rows.map((row) => ({
         id: createId('row'),
-        fields: row.fields.map((field) => ({
-          ...field,
-          id: createId('field'),
-          name: `${field.name}_copy`,
-          isDefault: false,
-        })),
+        fields: row.fields.map((field) => {
+          const id = createId('field');
+          return {
+            ...field,
+            id,
+            name: id,
+            isDefault: false,
+          };
+        }),
       })),
     };
 

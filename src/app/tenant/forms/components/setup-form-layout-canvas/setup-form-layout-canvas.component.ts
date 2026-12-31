@@ -12,12 +12,11 @@ import {
 import { CdkDrag, CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
 import { FormCanvasComponent } from '../../../form-builder/components/form-canvas/form-canvas.component';
 import { FormField } from '../../../form-builder/models/form-field.model';
-import { applyCanvasDrop, buildUniqueFieldName } from '../../../form-builder/utils/form-field-operations';
+import { applyCanvasDrop } from '../../../form-builder/utils/form-field-operations';
 import {
   buildPlaceholderFromLabel,
   createFieldFromTemplate,
   supportsPlaceholderAutoGeneration,
-  toFieldName,
 } from '../../../form-builder/utils/form-field.factory';
 import { SharedModule } from '../../../../shared/shared.module';
 import {
@@ -484,12 +483,9 @@ export class SetupFormLayoutCanvasComponent {
     if (supportsPlaceholderAutoGeneration(field.type)) {
       field.placeholder = buildPlaceholderFromLabel(field.label);
     }
-    // createFieldFromTemplate derives name from the default label (e.g. select_field).
-    // Uniquify so multiple Custom Selects are not identical before the label is edited.
-    field.name = buildUniqueFieldName(
-      toFieldName(field.label) || field.name || field.type || 'field',
-      existingFields,
-    );
+    // New palette fields are custom fields: name = the field's unique id, so
+    // fields with the same label never share a name.
+    field.name = field.id;
     return field;
   }
 
